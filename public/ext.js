@@ -151,9 +151,9 @@ function pProfil(el) {
 }
 TABS.unshift(['profil', 'Profil & Tampilan']);
 setView = function () {
-  $('#main').innerHTML = `<div class=set><div>${TABS.filter((t) => t[0] !== 'ref' || U.admin).map(([k, n]) => `<div class="t ${tab === k ? 'on' : ''}" data-t=${k}>${n}</div>`).join('')}</div><div id=pn></div></div><p class=muted style="text-align:center">Masuk sebagai ${esc(U.name)} · ${esc(U.email)}</p>`;
+  $('#main').innerHTML = `<div class=set><div>${TABS.filter((t) => !['ref', 'usr'].includes(t[0]) || U.admin).map(([k, n]) => `<div class="t ${tab === k ? 'on' : ''}" data-t=${k}>${n}</div>`).join('')}</div><div id=pn></div></div><p class=muted style="text-align:center">Masuk sebagai ${esc(U.name)} · ${esc(U.email)}</p>`;
   document.querySelectorAll('.set [data-t]').forEach((e) => (e.onclick = () => { tab = e.dataset.t; setView(); }));
-  ({ profil: pProfil, kode: pKode, pokja: pPokja, paket: pPaket, tpl: pTpl, ref: pRef, cad: pCad })[tab]($('#pn'));
+  ({ profil: pProfil, kode: pKode, pokja: pPokja, paket: pPaket, tpl: pTpl, ref: pRef, usr: pUsr, cad: pCad })[tab]($('#pn'));
 };
 
 /* ---------- paket: dropdown + ubah langsung ---------- */

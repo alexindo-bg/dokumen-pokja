@@ -1,10 +1,10 @@
 import crypto from 'node:crypto';
-import { db, init, sign, me, hashPw, send, cookie } from '../lib/s.js';
+import { db, init, sign, me, alive, hashPw, send, cookie } from '../lib/s.js';
 
 const AVATARS = 24, THEMES = ['biru', 'hitam', 'pink', 'hijau', 'ungu', 'oranye', 'merah', 'teal', 'emas', 'abu'];
 const PERAN = ['pokja', 'ppk'];
 const pub = (r) => ({ id: Number(r.id), name: r.name, email: r.email, admin: Number(r.admin), nip: r.nip || '', avatar: Number(r.avatar) || 0, theme: THEMES.includes(r.theme) ? r.theme : 'biru', peran: PERAN.includes(r.peran) ? r.peran : 'pokja' });
-const session = (res, r) => { const u = pub(r); res.setHeader('Set-Cookie', cookie(sign({ id: u.id, name: u.name, email: u.email, admin: u.admin, exp: Date.now() + 30 * 864e5 }), 2592000)); return u; };
+const session = (res, r) => { const u = pub(r); res.setHeader('Set-Cookie', cookie(sign({ id: u.id, name: u.name, email: u.email, admin: u.admin, iat: Date.now(), exp: Date.now() + 30 * 864e5 }), 2592000)); return u; };
 const cleanNip = (s) => String(s || '').replace(/[^\d]/g, '');
 const avatarOf = (v) => { const n = Math.floor(Number(v)); return n >= 0 && n < AVATARS ? n : 0; };
 
@@ -13,8 +13,8 @@ export default async function handler(req, res) {
     await init();
     const a = req.query.a;
     if (a === 'me') {
-      const u = me(req);
-      if (!u) return send(res, 200, { user: null });
+      const u = await alive(me(req));
+      if (!u) { if (me(req)) res.setHeader('Set-Cookie', cookie('', 0)); return send(res, 200, { user: null }); }
       const row = (await db.execute({ sql: 'SELECT * FROM users WHERE id=?', args: [u.id] })).rows[0];
       return send(res, 200, { user: row ? pub(row) : null });
     }
@@ -51,7 +51,7 @@ export default async function handler(req, res) {
       return send(res, 200, { user: session(res, row) });
     }
     if (a === 'profile') {
-      const u = me(req);
+      const u = await alive(me(req));
       if (!u) return send(res, 401, { error: 'Belum masuk' });
       const name = String(b.name || '').trim(), nip = cleanNip(b.nip);
       if (!name) return send(res, 400, { error: 'Nama lengkap wajib diisi.' });

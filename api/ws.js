@@ -1,10 +1,10 @@
-import { db, init, me, send } from '../lib/s.js';
+import { db, init, me, alive, send } from '../lib/s.js';
 
 // Satu ruang kerja bersama untuk semua anggota Pokja (nomor surat & pengaturan berlaku untuk semua).
 export default async function handler(req, res) {
   try {
     await init();
-    if (!me(req)) return send(res, 401, { error: 'Belum masuk' });
+    if (!(await alive(me(req)))) return send(res, 401, { error: 'Belum masuk' });
     if (req.method === 'GET') {
       const r = (await db.execute('SELECT v,json FROM ws WHERE id=1')).rows[0];
       return send(res, 200, r ? { v: Number(r.v), data: JSON.parse(r.json) } : { v: 0, data: null });

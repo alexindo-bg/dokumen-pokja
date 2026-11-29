@@ -98,7 +98,7 @@ TABS.push(['log', 'Riwayat aktivitas']);
 const _setView2 = setView;
 setView = function () {
   if (tab === 'log') {
-    $('#main').innerHTML = `<div class=set><div>${TABS.filter((t) => t[0] !== 'ref' || U.admin).map(([k, n]) => `<div class="t ${tab === k ? 'on' : ''}" data-t=${k}>${n}</div>`).join('')}</div><div id=pn></div></div>`;
+    $('#main').innerHTML = `<div class=set><div>${TABS.filter((t) => !['ref', 'usr'].includes(t[0]) || U.admin).map(([k, n]) => `<div class="t ${tab === k ? 'on' : ''}" data-t=${k}>${n}</div>`).join('')}</div><div id=pn></div></div>`;
     document.querySelectorAll('.set [data-t]').forEach((e) => (e.onclick = () => { tab = e.dataset.t; setView(); })); pLog($('#pn')); return;
   }
   _setView2();
