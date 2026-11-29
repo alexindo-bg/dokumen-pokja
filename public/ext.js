@@ -262,21 +262,23 @@ function pktBoard(I) {
 }
 const ubSum = (s) => (s.items || []).map((x) => (x.t === 'tayang' ? `perpanjangan masa tayang s.d. ${sd(x.baru)}` : x.komp || x.uraian || 'perubahan lain')).join('; ');
 function pktView() { curPk && D.paket.find((p) => p.id === curPk) ? pktDetail() : pktList(); }
+const pgSel = (p, I) => `<select class="pgs ${p.progress ? stCls(p.progress) : ''}" data-pg=${p.id} title="Status progress pengadaan"><option value="">Otomatis · ${I.status}</option>${stList().map((x) => `<option ${x === p.progress ? 'selected' : ''}>${esc(x)}</option>`).join('')}</select>`;
 function pktList() {
   const q = (pktList.q || '').toLowerCase();
   const rows = D.paket.filter((p) => !q || (p.nama + (p.rup || '')).toLowerCase().includes(q)).sort((a, b) => pktLast(b.id) - pktLast(a.id));
   const cls = { Tayang: 'a', Batal: 'r', Selesai: 'g', 'Belum tayang': 'n' };
   $('#main').innerHTML = `<div class=head><h1>Paket & Riwayat</h1><input id=pq placeholder="Cari paket…" value="${esc(pktList.q || '')}" style="max-width:260px;margin-left:auto"><button class="btn p" id=pnb>+ Paket baru</button></div>
-  <div class=pkg>${rows.map((p) => { const I = pktInfo(p.id); return `<div class=pkd data-pk=${p.id}><span class="stp ${cls[I.status]}" style="transform:none;font-size:11px;padding:1px 8px;border-width:2px">${I.status.toUpperCase()}</span><b>${esc(p.nama || '(tanpa nama)')}</b><span class=m>${esc(p.satker || '')}</span><div class=m style="margin-top:8px">HPS ${rp(num(p.hps))} · ${I.ls.length} surat · ${I.tn.length} tayang</div></div>`; }).join('') || '<p class=muted>Belum ada paket.</p>'}</div>`;
+  <div class=pkg>${rows.map((p) => { const I = pktInfo(p.id); return `<div class=pkd data-pk=${p.id}><span class="stp ${p.progress ? ({ r: 'r', g: 'g', a: 'a', '': 'n' })[stCls(p.progress)] : cls[I.status]}" style="transform:none;font-size:11px;padding:1px 8px;border-width:2px">${(p.progress || I.status).toUpperCase()}</span><b>${esc(p.nama || '(tanpa nama)')}</b><span class=m>${esc(p.satker || '')}</span><div class=m style="margin-top:8px">HPS ${rp(num(p.hps))} · ${I.ls.length} surat · ${I.tn.length} tayang</div><div style="margin-top:8px">${pgSel(p, I)}</div></div>`; }).join('') || '<p class=muted>Belum ada paket.</p>'}</div>`;
   $('#pq').oninput = (e) => { pktList.q = e.target.value; const c = e.target.selectionStart; pktList(); $('#pq').focus(); $('#pq').setSelectionRange(c, c); };
   $('#pnb').onclick = () => { const n = { id: uid(), nama: 'Paket baru', instansi: S().instansi, pejabatST: S().pejabat, metode: 'Itemized', jenis: 'Barang', sumber: 'APBN', tahun: String(new Date().getFullYear()) }; D.paket.push(n); pe = n.id; tab = 'paket'; view = 'set'; dirty(); shell(); };
-  document.querySelectorAll('.pkd').forEach((c) => (c.onclick = () => { curPk = c.dataset.pk; pktView(); }));
+  document.querySelectorAll('.pkd').forEach((c) => (c.onclick = (ev) => { if (ev.target.closest('select')) return; curPk = c.dataset.pk; pktView(); }));
+  document.querySelectorAll('select.pgs').forEach((x) => (x.onchange = () => { const p = D.paket.find((y) => y.id === x.dataset.pg); p.progress = x.value; dirty(); pktList(); }));
 }
 function pktDetail() {
   const p = D.paket.find((x) => x.id === curPk), I = pktInfo(p.id), nx = pktNext(I);
   const kv2 = [['Satuan kerja', p.satker], ['HPS', rp(num(p.hps))], ['Pagu', rp(num(p.pagu))], ['Surat tugas', p.stNo ? `${p.stNo} · ${tgl(p.stTgl)}` : '—'], ['Mini kompetisi', `<i>${esc(p.metode || 'Itemized')}</i>, 1 item`], ['Kode RUP', p.rup || '—'], ['Lokasi', p.lokasi || '—'], ['Penyelesaian', p.waktu ? tgl(p.waktu) : '—']];
   const btn = (b, tpl, ex, open) => `<button class="btn p" style="width:100%;margin:6px 0" data-nx="${open ? 'o:' + open : 'n:' + tpl}" data-ex='${JSON.stringify(ex || {})}'>${esc(b)}</button>`;
-  $('#main').innerHTML = `<a id=bk>‹ Semua paket</a><div class=head style="margin-top:6px;align-items:flex-start"><h1 style="max-width:760px;line-height:1.2">${esc(p.nama)}</h1><select id=mk style="max-width:240px;margin-left:auto"><option value="">+ Buat surat di paket ini…</option>${KEYS.map((k) => `<option value=${k}>${esc(TPL[k].n)}</option>`).join('')}</select></div>
+  $('#main').innerHTML = `<a id=bk>‹ Semua paket</a><div class=head style="margin-top:6px;align-items:flex-start"><h1 style="max-width:760px;line-height:1.2">${esc(p.nama)}</h1><span style="margin-left:auto;display:flex;gap:8px;align-items:center"><small class=m>Progress</small>${pgSel(p, I)}</span><select id=mk style="max-width:240px"><option value="">+ Buat surat di paket ini…</option>${KEYS.map((k) => `<option value=${k}>${esc(TPL[k].n)}</option>`).join('')}</select></div>
   <div class=kvh>${kv2.map(([a, b]) => `<div><small>${a}</small><b>${typeof b === 'string' && b.includes('<i>') ? b : esc(b || '—')}</b></div>`).join('')}</div>
   <div class=gr2><div class=card><h3>Papan riwayat</h3><p class=muted style="margin-top:-8px">Setiap kolom satu tahap pemilihan: tayang, pembatalan, atau selesai.</p>${pktBoard(I)}</div>
   <div class=card><h3>Langkah berikutnya</h3>${nx ? `<p class=muted>${esc(nx.t)}</p>${btn(nx.b, nx.tpl, nx.ex, nx.open)}${nx.b2 ? `<button class=btn style="width:100%;margin:2px 0" data-nx="n:${nx.b2[1]}" data-ex='${JSON.stringify(nx.b2[2])}'>${esc(nx.b2[0])}</button>` : ''}${nx.c ? `<p><a data-nx="n:${nx.c[1]}" data-ex='${JSON.stringify(nx.c[2])}'>${esc(nx.c[0])}</a></p>` : ''}` : '<p class=muted>Semua tahap sudah selesai ✓</p>'}</div></div>
@@ -284,6 +286,7 @@ function pktDetail() {
     const sub = s.tpl === 'batal' ? 'batal — ' + esc(alasanTxt(s) || '') : s.tpl === 'eval' ? (winnerOf(itemsPes(s), s.items[0].win) ? 'pemenang: ' + esc(winnerOf(itemsPes(s), s.items[0].win).nama) : 'berjalan') : s.tpl === 'ubah' ? esc(ubSum(s)) : s.tpl === 'nego' ? 'nilai akhir ' + rn(negoCalc(s).final) : 'dibuat ' + esc(s.by || '');
     return `<div class=tl><div class=d>${s.tgl ? pd(s.tgl).getDate() : '—'}<small>${s.tgl ? MON[pd(s.tgl).getMonth()] : ''}</small></div><div class="o ${dot}"></div><div><b>${esc(TPL[s.tpl].n)}${['eval', 'batal', 'ubah', 'nego'].includes(s.tpl) ? `<span class=tg>Tayang ${s.tayang || 1}</span>` : ''}</b><span class=m>${sub}</span></div><div class=m style="text-align:right">${TPL[s.tpl].nonum ? '' : s.no ? 'No. ' + s.no : 'belum bernomor'} &nbsp;<a data-o=${s.id}><b>Buka</b></a> · <a data-c=${s.id}>Buat lagi</a></div></div>`; }).join('') || '<p class=muted>Belum ada surat di paket ini.</p>'}</div>`;
   $('#bk').onclick = () => { curPk = null; pktView(); };
+  document.querySelectorAll('select.pgs').forEach((x) => (x.onchange = () => { p.progress = x.value; dirty(); pktDetail(); }));
   $('#mk').onchange = (e) => e.target.value && openNew(e.target.value, p.id);
   $('#main').onclick = (e) => {
     const o = e.target.closest('[data-o]'), c = e.target.closest('[data-c]'), n = e.target.closest('[data-nx]');

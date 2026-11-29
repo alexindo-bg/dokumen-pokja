@@ -113,3 +113,14 @@
 .sheet ol.dm1,.sheet ol.dm2{padding-left:22px}
 .sheet table.b.dm1{width:calc(100% - 11mm)}.sheet table.b.dm2{width:calc(100% - 19mm)}
 .sheet table.b.dm1{margin-left:11mm!important}.sheet table.b.dm2{margin-left:19mm!important}
+
+/* catatan gugur & pemenang di baris monitoring */
+.mt.det tr.pnr td{padding:0 8px 6px!important;border-top:0}
+.mt.det tr.pnr.e{display:none}
+.pn-w,.pn-g{font-size:12.5px;line-height:1.45;padding:2px 0}
+.pn-w{color:#1b7a3d}.pn-g{color:#c62828}
+.mt.pes tr.win td{background:#e8f7ee!important}
+.mt.pes tr.win input,.mt.pes tr.win select{border-color:#9fd7b3;background:#f4fbf7}
+.mt.pes select.sg.w{font-weight:700;color:#1b7a3d}
+select.pgs{font-size:12px;padding:3px 6px;max-width:100%;border-radius:8px}
+select.pgs.r{color:#c62828}select.pgs.g{color:#1b7a3d}select.pgs.a{color:#b26a00}
