@@ -809,6 +809,7 @@ function monDetail() {
     if (t.id === 'mxl') { exportMon(p); return; } if (t.id === 'mcp') { exportMon(p, true); return; }
     if (t.dataset.x && confirm('Hapus wilayah ini?')) { p.wil = p.wil.filter((x) => x.id !== t.dataset.x); msel.delete(t.dataset.x); dirty(); monDetail(); }
     if (t.dataset.pe) { const r = p.wil.find((x) => x.id === t.dataset.pe), u = prompt('Tautan peta (kosongkan = cari otomatis di Google Maps)', r.peta || ''); if (u !== null) { r.peta = u.trim(); dirty(); } }
+    if (t.dataset.m && window.petaWil) { petaWil(p, p.wil.find((x) => x.id === t.dataset.m)); return; }
     if (t.dataset.m) { const r = p.wil.find((x) => x.id === t.dataset.m), q = `${r.wil} ${r.prov}`; const m = modal(`<h3>${esc(r.wil)} <span class=muted>${esc(r.prov)}</span></h3><iframe src="https://www.google.com/maps?q=${encodeURIComponent(q)}&output=embed" loading=lazy style="width:100%;height:55vh;border:1px solid #e7ebf3;border-radius:12px"></iframe><p style="text-align:right"><a class="btn s" href="${esc(mapUrl(r))}" target=_blank rel=noopener>Buka di Google Maps</a> <button class="btn s p" id=mc>Tutup</button></p>`); $('#mc').onclick = () => m.remove(); } };
 }
 /* --- peserta kompetisi PER WILAYAH (dibuka dari tombol "Peserta" pada tiap baris wilayah): ranking, penyedia, lokasi, jenis produk, TKDN, BMP, jumlah produk, total penawaran (termasuk pajak) --- */
