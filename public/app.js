@@ -887,27 +887,28 @@ function daftarPenyedia(done) {
 let ALLW;
 const allw = () => ALLW || (ALLW = WIL.flatMap(([pv, kb, kt]) => [...kb.split(',').filter(Boolean).map((n) => ({ p: 'Provinsi ' + pv, n: 'Kabupaten ' + n })), ...kt.split(',').filter(Boolean).map((n) => ({ p: 'Provinsi ' + pv, n: 'Kota ' + n }))]).map((o) => ({ ...o, k: (o.n + ' ' + o.p).toLowerCase() })));
 function addWil(p) {
-  const have = new Set(p.wil.map((r) => r.wil + '|' + r.prov)), sel = new Map(), provs = WIL.map((w) => 'Provinsi ' + w[0]);
+  const have = new Map(), sel = new Map(), provs = WIL.map((w) => 'Provinsi ' + w[0]);
   const m = modal(`<h3>Tambah wilayah</h3><div class=g2><div><input id=ws placeholder="Ketik kabupaten, kota, atau provinsi…" autocomplete=off></div><div><select id=wp><option value="">Semua provinsi</option>${provs.map((x) => `<option>${x}</option>`).join('')}</select></div></div><div id=wr class=wr></div><p class=muted id=wc></p>
   <div class=g2><div><label>Lahan (Ha)</label><input id=wl></div><div><label>Status awal</label><select id=wst>${stList().map((x) => `<option>${esc(x)}</option>`).join('')}</select></div><div><label>Quantity</label><input id=wq></div><div><label>Satuan</label><input id=wu list=sl value="Kg"></div></div>
   <p style="text-align:right"><button class=btn id=wx>Batal</button> <button class="btn p" id=wok>Tambah</button></p>`);
   let act = 0, list = [];
   const key = (o) => o.n + '|' + o.p;
+  p.wil.forEach((r) => have.set(r.wil + '|' + r.prov, (have.get(r.wil + '|' + r.prov) || 0) + 1)); /* wilayah/provinsi yang sama boleh dipilih berkali-kali */
   const draw = () => {
     const q = $('#ws').value.trim().toLowerCase(), pv = $('#wp').value, tk = q.split(/\s+/).filter(Boolean);
     list = allw().filter((o) => (!pv || o.p === pv) && tk.every((t) => o.k.includes(t))).sort((a, b) => (tk[0] ? (a.n.toLowerCase().indexOf(tk[0]) < 0 ? 99 : a.n.toLowerCase().indexOf(tk[0])) - (b.n.toLowerCase().indexOf(tk[0]) < 0 ? 99 : b.n.toLowerCase().indexOf(tk[0])) : 0)).slice(0, 80);
     act = Math.min(act, Math.max(0, list.length - 1));
     const hl = (t) => (tk[0] ? esc(t).replace(new RegExp('(' + tk.map((x) => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|') + ')', 'ig'), '<mark>$1</mark>') : esc(t));
-    $('#wr').innerHTML = list.map((o, i) => `<div class="wi ${i === act ? 'ac' : ''} ${sel.has(key(o)) ? 'on' : ''} ${have.has(key(o)) ? 'dis' : ''}" data-i=${i}><span class=ck>${sel.has(key(o)) ? '✓' : ''}</span><span><b>${hl(o.n)}</b><small>${hl(o.p)}${have.has(key(o)) ? ' · sudah ada di paket' : ''}</small></span></div>`).join('') + (q ? `<div class=wi data-man=1><span class=ck>+</span><span><b>Tambah manual “${esc($('#ws').value.trim())}”</b><small>${pv ? esc(pv) : 'tanpa provinsi'} · wilayah tidak ada di daftar</small></span></div>` : '') || '<p class=muted style="padding:10px">Ketik untuk mencari…</p>';
-    $('#wc').textContent = `${list.length} hasil dari ${allw().length} kabupaten/kota · ${sel.size} dipilih`;
+    $('#wr').innerHTML = list.map((o, i) => `<div class="wi ${i === act ? 'ac' : ''} ${sel.has(key(o)) ? 'on' : ''}" data-i=${i}><span class=ck>${sel.has(key(o)) ? '✓' : ''}</span><span><b>${hl(o.n)}</b><small>${hl(o.p)}${have.has(key(o)) ? ` · sudah ada ${have.get(key(o))}× di paket (boleh ditambah lagi)` : ''}</small></span>${sel.has(key(o)) ? `<span class=stp><button data-dn=${i}>−</button><b>${sel.get(key(o)).n}×</b><button data-up=${i}>+</button></span>` : ''}</div>`).join('') + (q ? `<div class=wi data-man=1><span class=ck>+</span><span><b>Tambah manual “${esc($('#ws').value.trim())}”</b><small>${pv ? esc(pv) : 'tanpa provinsi'} · wilayah tidak ada di daftar</small></span></div>` : '') || '<p class=muted style="padding:10px">Ketik untuk mencari…</p>';
+    $('#wc').textContent = `${list.length} hasil dari ${allw().length} kabupaten/kota · ${[...sel.values()].reduce((a, x) => a + x.n, 0)} baris dipilih`;
     const a = $('#wr .ac'); a && a.scrollIntoView({ block: 'nearest' });
   };
-  const toggle = (o) => { if (have.has(key(o))) return; sel.has(key(o)) ? sel.delete(key(o)) : sel.set(key(o), o); draw(); };
+  const toggle = (o) => { sel.has(key(o)) ? sel.delete(key(o)) : sel.set(key(o), { o, n: 1 }); draw(); };
   $('#ws').oninput = () => { act = 0; draw(); }; $('#wp').onchange = () => { act = 0; draw(); };
   $('#ws').onkeydown = (e) => { if (e.key === 'ArrowDown') { act = Math.min(list.length - 1, act + 1); draw(); e.preventDefault(); } if (e.key === 'ArrowUp') { act = Math.max(0, act - 1); draw(); e.preventDefault(); } if (e.key === 'Enter') { e.preventDefault(); list[act] && toggle(list[act]); } };
-  $('#wr').onclick = (e) => { const w = e.target.closest('.wi'); if (!w) return; if (w.dataset.man) { const n = $('#ws').value.trim(), o = { n, p: $('#wp').value }; sel.set(key(o), o); draw(); } else toggle(list[+w.dataset.i]); };
+  $('#wr').onclick = (e) => { const sb = e.target.closest('[data-up],[data-dn]'); if (sb) { const o = list[+(sb.dataset.up ?? sb.dataset.dn)], x = o && sel.get(key(o)); if (x) { x.n = Math.max(1, Math.min(50, x.n + (sb.dataset.up !== undefined ? 1 : -1))); draw(); } return; } const w = e.target.closest('.wi'); if (!w) return; if (w.dataset.man) { const n = $('#ws').value.trim(), o = { n, p: $('#wp').value }; sel.set(key(o), sel.get(key(o)) || { o, n: 1 }); draw(); } else toggle(list[+w.dataset.i]); };
   $('#wx').onclick = () => m.remove();
-  $('#wok').onclick = () => { if (!sel.size) return ($('#wc').textContent = 'Pilih minimal satu wilayah.'); [...sel.values()].forEach((o) => p.wil.push({ id: uid(), prov: o.p, wil: o.n, jenis: '', lahan: $('#wl').value, qty: $('#wq').value, sat: $('#wu').value.trim() || 'Kg', status: $('#wst').value, selesai: '', penawar: '', peta: '' })); dirty(); m.remove(); monDetail(); };
+  $('#wok').onclick = () => { if (!sel.size) return ($('#wc').textContent = 'Pilih minimal satu wilayah.'); [...sel.values()].forEach(({ o, n }) => { for (let k = 0; k < n; k++) p.wil.push({ id: uid(), prov: o.p, wil: o.n, jenis: '', lahan: $('#wl').value, qty: $('#wq').value, sat: $('#wu').value.trim() || 'Kg', status: $('#wst').value, selesai: '', penawar: '', peta: '' }); }); dirty(); m.remove(); monDetail(); };
   draw(); $('#ws').focus();
 }
 

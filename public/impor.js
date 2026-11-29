@@ -48,7 +48,8 @@ function impParse(rows, p) {
   for (let i = hi + 1; i < rows.length; i++) { const r = rows[i] || [], wn = g(r, 'wil'), pv = g(r, 'prov'); if (!r.some((c) => impStr(c))) continue;
     if (/^(total|jumlah)\b/i.test(impStr(r[map.wil] || r[map.nama] || r[0]))) continue;
     if (wn) { const key = impNorm(wn) + '|' + impNorm(pv);
-      if (!cur || key !== last) { const c = canon(wn), nm = c.p && !/^(kabupaten|kota|kab)/i.test(wn) ? c.n : impStr(wn);
+      const diff = cur && key === last && [['lahan', 'lahan'], ['qty', 'qty'], ['hps', 'hps']].some(([k]) => g(r, k) && cur.f[k] && dnum(g(r, k)) !== dnum(cur.f[k])); /* wilayah sama tetapi angka berbeda = entri baru */
+      if (!cur || key !== last || diff) { const c = canon(wn), nm = c.p && !/^(kabupaten|kota|kab)/i.test(wn) ? c.n : impStr(wn);
         cur = { wil: /^(kabupaten|kota|kab\.|administrasi)/i.test(nm) ? nm.replace(/^kab(\.\s*|\s+)/i, 'Kabupaten ') : nm, prov: pv ? (/^provinsi/i.test(pv) ? pv : 'Provinsi ' + pv) : c.p || '', pes: [], f: {}, line: i + 1 }; items.push(cur); last = key; }
       const sPes = map.pstat === undefined && /gugur|tolak|menang/i.test(g(r, 'status')); /* kolom “Status” polos berisi gugur/pemenang = status peserta */
       for (const k of ['jkom', 'lahan', 'qty', 'sat', 'status', 'hps', 'selesai', 'penawar']) if (!cur.f[k] && g(r, k) && !(k === 'status' && sPes)) cur.f[k] = g(r, k);
@@ -62,12 +63,12 @@ function impParse(rows, p) {
 }
 
 function impApply(p, res, mode) {
-  const have = (r) => p.wil.find((x) => impNorm(x.wil) === impNorm(r.wil) && (!x.prov || !r.prov || impNorm(x.prov) === impNorm(r.prov)));
+  const usedW = new Set(), have = (r) => { const x = p.wil.find((x) => !usedW.has(x.id) && impNorm(x.wil) === impNorm(r.wil) && (!x.prov || !r.prov || impNorm(x.prov) === impNorm(r.prov))); if (x) usedW.add(x.id); return x; }; /* wilayah kembar dicocokkan satu per satu */
   if (mode === 'replace') p.wil = [];
   let add = 0, upd = 0, pes = 0;
   if (res.newSt.length) D.statusList = [...stList(), ...res.newSt.filter((x) => !stList().includes(x))];
   for (const it of res.items) { let r = have(it), f = it.f;
-    if (!r) { r = { id: uid(), prov: it.prov, wil: it.wil, lahan: '', qty: '', sat: 'Kg', status: stList()[0], selesai: '', penawar: '' }; p.wil.push(r); add++; } else upd++;
+    if (!r) { r = { id: uid(), prov: it.prov, wil: it.wil, lahan: '', qty: '', sat: 'Kg', status: stList()[0], selesai: '', penawar: '' }; p.wil.push(r); usedW.add(r.id); add++; } else upd++;
     if (f.jkom) r.jenis = f.jkom; if (f.lahan) r.lahan = fnum(f.lahan); if (f.qty) r.qty = fnum(f.qty); if (f.sat) r.sat = f.sat; if (f.status) r.status = f.status;
     if (f.hps) r.hps = rpTot(f.hps); if (f.selesai) r.selesai = impDate(f.selesai); if (f.penawar) r.penawar = String(Math.round(dnum(f.penawar)));
     if (it.prov && !r.prov) r.prov = it.prov;
