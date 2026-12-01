@@ -68,7 +68,7 @@ export default async function handler(req, res) {
     }
     if (a === 'init' && req.method === 'POST') {
       const b = req.body || {}, f = await subfolder(b.sub, H), meta = { name: String(b.name || 'dokumen').slice(0, 200), parents: [f.id] };
-      if (b.gdoc) meta.mimeType = MIME.doc; // HTML diunggah lalu dikonversi menjadi Google Docs
+      if (b.gsheet) meta.mimeType = 'application/vnd.google-apps.spreadsheet'; else if (b.gdoc) meta.mimeType = MIME.doc; // HTML diunggah lalu dikonversi menjadi Google Docs
       const r = await fetch('https://www.googleapis.com/upload/drive/v3/files?uploadType=resumable&supportsAllDrives=true&fields=id,name,mimeType,webViewLink', { method: 'POST', headers: { ...H, 'Content-Type': 'application/json; charset=UTF-8', 'X-Upload-Content-Type': b.type || 'application/octet-stream', Origin: origin(req) }, body: JSON.stringify(meta) });
       const loc = r.headers.get('location');
       return loc ? send(res, 200, { url: loc, folder: f }) : send(res, 502, { error: 'Google menolak: ' + (await r.text()).slice(0, 200) });

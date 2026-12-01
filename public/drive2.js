@@ -12,7 +12,7 @@ const pktFolder = (p) => String((p && (p.singkat || p.nama)) || '').slice(0, 80)
 const drvLink = (f) => (f.webViewLink || (f.mimeType === 'application/vnd.google-apps.document' ? `https://docs.google.com/document/d/${f.id}/edit` : `https://drive.google.com/file/d/${f.id}/view`));
 async function driveUp(blob, name, type, o = {}, onp) {
   await drvReady();
-  const { url, folder } = await api('drive?a=init', 'POST', { name, type, sub: o.sub || '', gdoc: !!o.gdoc });
+  const { url, folder } = await api('drive?a=init', 'POST', { name, type, sub: o.sub || '', gdoc: !!o.gdoc, gsheet: !!o.gsheet });
   const j = await new Promise((ok, no) => {
     const x = new XMLHttpRequest(); x.open('PUT', url); if (onp) x.upload.onprogress = (e) => onp(e.loaded / e.total);
     x.onload = () => (x.status < 300 ? ok((() => { try { return JSON.parse(x.responseText); } catch { return {}; } })()) : no(new Error('Google menolak unggahan (' + x.status + ')')));
