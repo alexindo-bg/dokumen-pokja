@@ -199,7 +199,7 @@ ${saved ? `<div class=bt><select data-pkmove><option value="">Pindahkan surat in
     document.querySelectorAll('#fm details.more').forEach((d) => { if (OPEN.has(dKey(d))) d.open = true; });
     const bar = document.querySelector('#fm .bar'); if (!bar) return;
     if (!document.getElementById('pgset')) bar.insertAdjacentHTML('beforebegin', pageSet());
-    if (!bar.querySelector('#trb')) { const b = document.createElement('button'); b.className = 'btn'; b.id = 'trb'; b.style.cssText = 'color:#b42318;margin-left:auto'; b.textContent = '🗑 Hapus'; b.title = 'Pindahkan surat ini ke Sampah'; b.onclick = trashCurrent; bar.append(b); }
+    if (!bar.querySelector('#trb')) { const b = document.createElement('button'); b.className = 'btn'; b.id = 'trb'; b.style.cssText = 'color:#b42318;margin-left:auto'; b.innerHTML = (window.I3 ? I3('trash') : '🗑') + ' Hapus'; b.title = 'Pindahkan surat ini ke Sampah'; b.onclick = trashCurrent; bar.append(b); }
   };
   const _prev = prev;
   prev = function () {
@@ -220,4 +220,52 @@ ${saved ? `<div class=bt><select data-pkmove><option value="">Pindahkan surat in
     _sh2.apply(this, arguments);
     const n = (D.sampah || []).length, a = document.querySelector('aside [data-v=sampah] .tx'); if (a && n) a.textContent = `Sampah (${n})`;
   };
+
+  /* ---------- 5. Paket terhubung ke Monitoring ---------- */
+  // Paket baru (dari Pengaturan, Buat Surat, Paket & Riwayat, atau salinan) otomatis dibuatkan paket di Monitoring dan ditautkan lewat p.mid.
+  // Nama paket disinkronkan: ubah di salah satu, yang lain mengikuti. Menghapus salah satu tidak menghapus yang lain.
+  let known = null, snapP = new Map(), snapM = new Map();
+  const mOf = (p) => (p && p.mid && (D.mpk || []).find((m) => m.id === p.mid)) || null;
+  function monSync() {
+    if (!D || !D.paket) return;
+    D.mpk ||= []; let made = 0, first = null;
+    if (!known) { // pertama kali: kenali paket lama; tautkan otomatis bila namanya sama persis dengan paket Monitoring
+      known = new Set(D.paket.map((p) => p.id));
+      const norm = (t) => String(t || '').trim().toLowerCase();
+      for (const p of D.paket) if (!mOf(p)) { const m = D.mpk.find((m) => norm(m.nama) === norm(p.nama) && !D.paket.some((x) => x.mid === m.id)); if (m) p.mid = m.id; }
+    } else {
+      for (const p of D.paket) {
+        if (known.has(p.id)) continue; known.add(p.id);
+        const dipakai = p.mid && D.paket.some((x) => x !== p && x.mid === p.mid);
+        if (!mOf(p) || dipakai) { const m = { id: uid(), nama: p.nama || 'Paket baru', jenis: '', wil: [] }; D.mpk.push(m); p.mid = m.id; made++; first = first || m; }
+      }
+    }
+    for (const p of D.paket) { // sinkron nama
+      const m = mOf(p); if (!m) continue;
+      const op = snapP.get(p.id), om = snapM.get(m.id);
+      if (op !== undefined && p.nama !== op && p.nama && m.nama !== p.nama) m.nama = p.nama;
+      else if (om !== undefined && m.nama !== om && m.nama && p.nama !== m.nama) p.nama = m.nama;
+    }
+    snapP = new Map(D.paket.map((p) => [p.id, p.nama])); snapM = new Map(D.mpk.map((m) => [m.id, m.nama]));
+    if (made && window.toast2) toast2(made > 1 ? `${made} paket juga ditambahkan ke Monitoring` : `Paket "${first.nama}" juga ditambahkan ke Monitoring`, 'Buka', () => { curp = first.id; mq = mf = ''; view = 'mon'; shell(); });
+  }
+  const _d5 = dirty;
+  dirty = function () { try { monSync(); } catch { /* abaikan */ } return _d5.apply(this, arguments); };
+  const _ld = load;
+  load = async function () { const r = await _ld.apply(this, arguments); known = null; try { monSync(); } catch { /* abaikan */ } return r; };
+
+  const monLine = (p) => { const m = mOf(p); return m ? `<span class=muted>Monitoring: ✓ terhubung (${esc(m.nama)}, ${(m.wil || []).length} wilayah) · <a data-gomon=${m.id}>Buka di Monitoring</a></span>` : `<span class=muted>Monitoring: belum ada · <a data-mkmon=${p.id}>＋ Tambahkan ke Monitoring</a></span>`; };
+  const _ps5 = paketSec;
+  paketSec = function () { const h = _ps5(); const p = paketOf(L); return p ? h.replace(/<div class=auto>/, `<div class=auto>${monLine(p)}<br>`) : h; };
+  const _pd5 = pktDetail;
+  pktDetail = function () { _pd5.apply(this, arguments); const p = D.paket.find((x) => x.id === curPk), h = document.querySelector('#main .head'); if (p && h && !document.getElementById('monl')) h.insertAdjacentHTML('afterend', `<div id=monl style="margin:-4px 0 10px;font-size:12.5px">${monLine(p)}</div>`); };
+  document.addEventListener('click', (e) => {
+    const g = e.target.closest && e.target.closest('[data-gomon]'), k = e.target.closest && e.target.closest('[data-mkmon]');
+    if (g) { e.preventDefault(); flush(); curp = g.dataset.gomon; mq = mf = ''; mtab = 'tbl'; view = 'mon'; shell(); }
+    else if (k) {
+      e.preventDefault(); const p = D.paket.find((x) => x.id === k.dataset.mkmon); if (!p) return;
+      const m = { id: uid(), nama: p.nama || 'Paket baru', jenis: '', wil: [] }; D.mpk.push(m); p.mid = m.id; dirty();
+      if (view === 'surat') rerender(); else shell(); toast2 && toast2('Paket ditambahkan ke Monitoring', 'Buka', () => { curp = m.id; mq = mf = ''; view = 'mon'; shell(); });
+    }
+  });
 })();
