@@ -34,7 +34,7 @@
   window.flushDraft = flush;
   const onEdit = (e) => {
     const t = e.target; if (!t || !t.closest || !t.closest('#fm')) return;
-    if (t.id === 'pk' || t.id === 'tp' || t.dataset.pknew !== undefined || t.dataset.pkmove !== undefined) return;
+    if (t.classList.contains('pkq') || t.id === 'pk' || t.id === 'tp' || t.dataset.pknew !== undefined || t.dataset.pkmove !== undefined) return;
     mark();
   };
   document.addEventListener('input', onEdit);
@@ -45,7 +45,7 @@
   addEventListener('pagehide', () => { flush(); try { persist(); } catch { /* abaikan */ } });
 
   const _ol = openLetter;
-  openLetter = function (l) { if (!l || l.id !== (L && L.id)) flush(); return _ol(l); };
+  openLetter = function (l) { GS = null; if (!l || l.id !== (L && L.id)) flush(); return _ol(l); };
   const _sh = shell;
   shell = function () { flush(); return _sh.apply(this, arguments); };
 
@@ -76,9 +76,9 @@
   }
   window.goPackage = goPackage;
 
-  function again() {
+  function againFrom(src0) {
     flush();
-    const src = clone(L), t = L.tpl;
+    const src = clone(src0), t = src.tpl;
     const n = newLetter(t, src);
     delete n.drv; delete n.by; delete n.tglKeg; n.o = clone(src.o || {});
     if (['eval', 'batal', 'ubah', 'nego'].includes(t)) n.tayang = guessTayang(n.pid, t);
@@ -90,6 +90,7 @@
     openLetter(n);
     toast2 && toast2(`${TPL[t].n} baru dibuat di paket yang sama — isian disalin dari surat sebelumnya`);
   }
+  const again = () => againFrom(L);
 
   /* ---------- 3. panel surat dalam paket ---------- */
   const _ps = paketSec;
@@ -114,9 +115,7 @@ ${saved ? `<div class=bt><select data-pkmove><option value="">Pindahkan surat in
     const gate = (e) => {
       const x = e.target; if (!x || !x.tagName) return;
       if (x.id === 'pk') {
-        stop(e); if (e.type !== 'change' || !x.value) return;
-        if (!isSaved(L) && edId) { L.pid = x.value; seed(L, true); fromPaket(); flush(); rerender(); } // surat baru yang sudah diketik: ikut pindah paket
-        else goPackage(x.value, L.tpl);
+        stop(e); if (e.type === 'change' && x.value) switchPkg(x.value);
       } else if (x.id === 'tp') {
         stop(e); if (e.type === 'change') goPackage(L.pid, x.value);
       } else if (x.dataset.pknew !== undefined) {
@@ -221,51 +220,178 @@ ${saved ? `<div class=bt><select data-pkmove><option value="">Pindahkan surat in
     const n = (D.sampah || []).length, a = document.querySelector('aside [data-v=sampah] .tx'); if (a && n) a.textContent = `Sampah (${n})`;
   };
 
-  /* ---------- 5. Paket terhubung ke Monitoring ---------- */
-  // Paket baru (dari Pengaturan, Buat Surat, Paket & Riwayat, atau salinan) otomatis dibuatkan paket di Monitoring dan ditautkan lewat p.mid.
-  // Nama paket disinkronkan: ubah di salah satu, yang lain mengikuti. Menghapus salah satu tidak menghapus yang lain.
-  let known = null, snapP = new Map(), snapM = new Map();
+  /* ---------- 5. Paket → Monitoring: gabung per komoditi, dipisah per kabupaten ---------- */
+  // Paket baru tidak lagi otomatis membuat paket Monitoring baru. Setelah paket diberi nama, muncul pilihan:
+  // buat paket Monitoring sendiri, atau gabung ke paket Monitoring berkomoditi sama sebagai wilayah (kabupaten/kota) baru.
+  let GS = null; // layar "pilih paket dulu" (null = tidak aktif)
+  let known = null, snapP = new Map(), snapM = new Map(), promptT = null; const pend = new Set();
+  const defNama = (n) => !n || /^paket baru$/i.test(String(n).trim());
   const mOf = (p) => (p && p.mid && (D.mpk || []).find((m) => m.id === p.mid)) || null;
+  const wOf = (p) => { const m = mOf(p); return m && p.wid ? (m.wil || []).find((r) => r.id === p.wid) || null : null; };
+  const linkedTo = (m) => D.paket.filter((x) => x.mid === m.id);
+  const allJenis = () => [...new Set([...(typeof JENIS !== 'undefined' ? JENIS : []), ...(D.mpk || []).map((m) => m.jenis).filter(Boolean)])];
+  const detJenis = (n) => { const t = String(n || '').toLowerCase(); return allJenis().filter((j) => t.includes(j.toLowerCase())).sort((a, b) => b.length - a.length)[0] || ''; };
+  const detKab = (n) => { const t = String(n || '').toLowerCase().replace(/\bkab\.?\s+/g, 'kabupaten '); return allw().filter((w) => t.includes(w.n.toLowerCase())).sort((a, b) => b.n.length - a.n.length)[0] || null; };
+  const provOf = (nm) => { const w = allw().find((x) => x.n.toLowerCase() === String(nm).trim().toLowerCase()); return w ? w.p : ''; };
+
   function monSync() {
     if (!D || !D.paket) return;
-    D.mpk ||= []; let made = 0, first = null;
+    D.mpk ||= [];
     if (!known) { // pertama kali: kenali paket lama; tautkan otomatis bila namanya sama persis dengan paket Monitoring
       known = new Set(D.paket.map((p) => p.id));
       const norm = (t) => String(t || '').trim().toLowerCase();
-      for (const p of D.paket) if (!mOf(p)) { const m = D.mpk.find((m) => norm(m.nama) === norm(p.nama) && !D.paket.some((x) => x.mid === m.id)); if (m) p.mid = m.id; }
+      for (const p of D.paket) if (!mOf(p) && !p.wid) { const m = D.mpk.find((m) => norm(m.nama) === norm(p.nama) && !D.paket.some((x) => x.mid === m.id)); if (m) p.mid = m.id; }
     } else {
       for (const p of D.paket) {
         if (known.has(p.id)) continue; known.add(p.id);
-        const dipakai = p.mid && D.paket.some((x) => x !== p && x.mid === p.mid);
-        if (!mOf(p) || dipakai) { const m = { id: uid(), nama: p.nama || 'Paket baru', jenis: '', wil: [] }; D.mpk.push(m); p.mid = m.id; made++; first = first || m; }
+        const klon = p.mid && D.paket.some((x) => x !== p && x.mid === p.mid && (p.wid ? x.wid === p.wid : !x.wid)); // salinan paket
+        if (klon || !mOf(p)) { delete p.mid; delete p.wid; pend.add(p.id); }
       }
     }
-    for (const p of D.paket) { // sinkron nama
-      const m = mOf(p); if (!m) continue;
+    for (const p of D.paket) { // sinkron nama: hanya paket Monitoring yang dimiliki satu paket (tanpa wilayah gabungan)
+      const m = mOf(p); if (!m || p.wid || linkedTo(m).length !== 1) continue;
       const op = snapP.get(p.id), om = snapM.get(m.id);
       if (op !== undefined && p.nama !== op && p.nama && m.nama !== p.nama) m.nama = p.nama;
       else if (om !== undefined && m.nama !== om && m.nama && p.nama !== m.nama) p.nama = m.nama;
     }
     snapP = new Map(D.paket.map((p) => [p.id, p.nama])); snapM = new Map(D.mpk.map((m) => [m.id, m.nama]));
-    if (made && window.toast2) toast2(made > 1 ? `${made} paket juga ditambahkan ke Monitoring` : `Paket "${first.nama}" juga ditambahkan ke Monitoring`, 'Buka', () => { curp = first.id; mq = mf = ''; view = 'mon'; shell(); });
+    if (pend.size) { clearTimeout(promptT); promptT = setTimeout(promptNext, 500); }
   }
   const _d5 = dirty;
   dirty = function () { try { monSync(); } catch { /* abaikan */ } return _d5.apply(this, arguments); };
   const _ld = load;
   load = async function () { const r = await _ld.apply(this, arguments); known = null; try { monSync(); } catch { /* abaikan */ } return r; };
-
-  const monLine = (p) => { const m = mOf(p); return m ? `<span class=muted>Monitoring: ✓ terhubung (${esc(m.nama)}, ${(m.wil || []).length} wilayah) · <a data-gomon=${m.id}>Buka di Monitoring</a></span>` : `<span class=muted>Monitoring: belum ada · <a data-mkmon=${p.id}>＋ Tambahkan ke Monitoring</a></span>`; };
-  const _ps5 = paketSec;
-  paketSec = function () { const h = _ps5(); const p = paketOf(L); return p ? h.replace(/<div class=auto>/, `<div class=auto>${monLine(p)}<br>`) : h; };
+  document.addEventListener('change', () => { if (pend.size) { clearTimeout(promptT); promptT = setTimeout(promptNext, 500); } }, true);
+  function promptNext() {
+    if (document.querySelector('#mkd')) return;
+    for (const id of [...pend]) {
+      const p = D.paket.find((x) => x.id === id); if (!p || mOf(p)) { pend.delete(id); continue; }
+      if (defNama(p.nama)) continue; // tunggu sampai paket diberi nama
+      pend.delete(id); monDialog(p); return;
+    }
+  }
+  function linkMon(p, jenis, kab, target) {
+    let m = target && D.mpk.find((x) => x.id === target);
+    const row = kab ? { id: uid(), prov: provOf(kab), wil: kab, jenis: '', lahan: '', qty: '', sat: 'Kg', status: stList()[0], selesai: '', penawar: '', peta: '' } : null;
+    if (!m) { m = { id: uid(), nama: p.nama, jenis, wil: row ? [row] : [] }; D.mpk.push(m); }
+    else { if (!m.jenis && jenis) m.jenis = jenis; if (row) m.wil.push(row); }
+    p.mid = m.id; if (row) p.wid = row.id; else delete p.wid;
+    dirty(); return { m, row };
+  }
+  function monDialog(p) {
+    const k0 = detKab(p.nama);
+    const dlg = modal(`<div id=mkd><h3>Tambahkan ke Monitoring</h3><p class=muted style="margin-top:0">Paket: <b>${esc(p.nama)}</b></p>
+<label>Komoditi</label><input id=mkj list=mkjl value="${esc(detJenis(p.nama))}" placeholder="mis. Benih Tebu"><datalist id=mkjl>${allJenis().map((j) => `<option value="${esc(j)}">`).join('')}</datalist>
+<label>Kabupaten / Kota (wilayah)</label><input id=mkw list=mkwl value="${esc(k0 ? k0.n : '')}" placeholder="mis. Kabupaten Gorontalo"><datalist id=mkwl>${allw().map((w) => `<option value="${esc(w.n)}">${esc(w.p)}</option>`).join('')}</datalist>
+<label>Masukkan ke</label><select id=mks></select><p class=muted id=mkh style="font-size:12px;margin:6px 0 0"></p>
+<p style="text-align:right"><button class=btn id=mkx>Nanti saja</button> <button class="btn p" id=mko>Tambahkan</button></p></div>`);
+    let touched = false; const sel = $('#mks', dlg);
+    const fill = () => {
+      const j = $('#mkj', dlg).value.trim().toLowerCase(), keep = sel.value;
+      const same = D.mpk.filter((x) => j && String(x.jenis || '').trim().toLowerCase() === j), other = D.mpk.filter((x) => !same.includes(x));
+      const op = (x) => `<option value="${x.id}">${esc(x.nama)} — ${(x.wil || []).length} wilayah</option>`;
+      sel.innerHTML = `<option value="">＋ Paket Monitoring baru (terpisah)</option>${same.length ? `<optgroup label="Komoditi sama — gabung, dipisah per kabupaten">${same.map(op).join('')}</optgroup>` : ''}${other.length ? `<optgroup label="Paket Monitoring lain">${other.map(op).join('')}</optgroup>` : ''}`;
+      sel.value = touched ? keep : (same[0] ? same[0].id : '');
+      $('#mkh', dlg).textContent = same.length ? `Sudah ada ${same.length} paket Monitoring berkomoditi sama. Gabungkan agar kabupaten ini menjadi wilayah baru di paket itu (daftar tidak bertambah panjang), atau buat paket Monitoring sendiri.` : 'Belum ada paket Monitoring berkomoditi ini; akan dibuat paket Monitoring baru.';
+    };
+    fill(); $('#mkj', dlg).oninput = fill; sel.onchange = () => { touched = true; };
+    $('#mkx', dlg).onclick = () => dlg.remove();
+    $('#mko', dlg).onclick = () => {
+      const j = $('#mkj', dlg).value.trim(), kab = $('#mkw', dlg).value.trim(), tg = sel.value;
+      if (tg && !kab) { $('#mkw', dlg).focus(); alert('Isi Kabupaten/Kota agar wilayahnya terpisah di paket Monitoring yang dipilih.'); return; }
+      const r = linkMon(p, j, kab, tg); dlg.remove();
+      if (view === 'surat' && L && !GS) rerender(); else shell();
+      toast2 && toast2(tg ? `Ditambahkan sebagai wilayah ${kab} di "${r.m.nama}"` : 'Paket Monitoring baru dibuat', 'Buka', () => { curp = r.m.id; mq = mf = ''; view = 'mon'; shell(); });
+    };
+  }
+  const monLine = (p) => { const m = mOf(p); if (m) { const r = wOf(p); return `<span class=muted>Monitoring: ✓ ${esc(m.nama)}${r ? ` · wilayah ${esc(r.wil)}` : ''} · <a data-gomon=${m.id}>Buka</a></span>`; } return `<span class=muted>Monitoring: belum ada · <a data-mkmon=${p.id}>＋ Tambahkan ke Monitoring</a></span>`; };
   const _pd5 = pktDetail;
   pktDetail = function () { _pd5.apply(this, arguments); const p = D.paket.find((x) => x.id === curPk), h = document.querySelector('#main .head'); if (p && h && !document.getElementById('monl')) h.insertAdjacentHTML('afterend', `<div id=monl style="margin:-4px 0 10px;font-size:12.5px">${monLine(p)}</div>`); };
   document.addEventListener('click', (e) => {
     const g = e.target.closest && e.target.closest('[data-gomon]'), k = e.target.closest && e.target.closest('[data-mkmon]');
-    if (g) { e.preventDefault(); flush(); curp = g.dataset.gomon; mq = mf = ''; mtab = 'tbl'; view = 'mon'; shell(); }
-    else if (k) {
-      e.preventDefault(); const p = D.paket.find((x) => x.id === k.dataset.mkmon); if (!p) return;
-      const m = { id: uid(), nama: p.nama || 'Paket baru', jenis: '', wil: [] }; D.mpk.push(m); p.mid = m.id; dirty();
-      if (view === 'surat') rerender(); else shell(); toast2 && toast2('Paket ditambahkan ke Monitoring', 'Buka', () => { curp = m.id; mq = mf = ''; view = 'mon'; shell(); });
-    }
+    if (g) { e.preventDefault(); flush(); curp = g.dataset.gomon; mq = mf = ''; mtab = 'tbl'; GS = null; view = 'mon'; shell(); }
+    else if (k) { e.preventDefault(); const p = D.paket.find((x) => x.id === k.dataset.mkmon); if (p) monDialog(p); }
   });
+
+  /* ---------- 6. Pilih paket dulu sebelum membuat surat ---------- */
+  const lblPk = (id) => { const n = pktCount(id), t = pktLast(id); return n ? `${n} surat · ${new Date(t).getDate()} ${MON[new Date(t).getMonth()]}` : 'belum ada surat'; };
+  const sortedPk = () => D.paket.slice().sort((a, b) => pktLast(b.id) - pktLast(a.id));
+  const comboHtml = (cur) => `<div class=pkcb><input class=pkq placeholder="Ketik nama paket — pilih yang ada atau buat baru" value="${esc(cur || '')}" data-cur="${esc(cur || '')}" autocomplete=off><div class=pkl hidden></div></div>`;
+  const itemsHtml = (q, cur) => {
+    const t = q.trim().toLowerCase(), key = t === String(cur || '').trim().toLowerCase() ? '' : t;
+    const ls = sortedPk().filter((p) => !key || key.split(/\s+/).every((w) => (p.nama || '').toLowerCase().includes(w)));
+    const exact = D.paket.some((p) => (p.nama || '').trim().toLowerCase() === t);
+    return (q.trim() && !exact ? `<div class="pki new" data-pknew="${esc(q.trim())}"><span>＋ Buat paket baru “${esc(q.trim())}”</span></div>` : '') + ls.map((p) => `<div class=pki data-pkid=${p.id}><span>${esc(p.nama)}</span><small>${lblPk(p.id)}</small></div>`).join('') || '<div class=pki><span class=muted>Belum ada paket. Ketik nama paket lalu pilih “Buat paket baru”.</span></div>';
+  };
+  function switchPkg(pid) {
+    if (!pid || (L && pid === L.pid)) return;
+    if (L && !isSaved(L) && edId) { L.pid = pid; seed(L, true); fromPaket(); flush(); rerender(); } // surat baru yang sudah diketik ikut pindah paket
+    else goPackage(pid, L ? L.tpl : 'reviu');
+  }
+  function choosePkg(pid) {
+    if (GS) { const t = GS.tpl; if (t) { GS = null; goPackage(pid, t); } else { GS = { step: 'work', pid }; shell(); } }
+    else switchPkg(pid);
+  }
+  function createPkg(nama) {
+    const n = { id: uid(), nama, instansi: S().instansi, pejabatST: S().pejabat, metode: 'Itemized', jenis: 'Barang', sumber: 'APBN', tahun: String(new Date().getFullYear()) };
+    D.paket.push(n); UI.pke = true; dirty(); choosePkg(n.id);
+  }
+  const showList = (inp) => { const l = inp.parentElement.querySelector('.pkl'); l.innerHTML = itemsHtml(inp.value, inp.dataset.cur); l.hidden = false; };
+  const isQ = (t) => t && t.classList && t.classList.contains('pkq');
+  document.addEventListener('focusin', (e) => { if (isQ(e.target)) { e.target.select(); showList(e.target); } });
+  document.addEventListener('input', (e) => { if (isQ(e.target)) showList(e.target); });
+  document.addEventListener('keydown', (e) => {
+    if (!isQ(e.target)) return;
+    if (e.key === 'Enter') { e.preventDefault(); const l = e.target.parentElement.querySelector('.pkl'), it = l.querySelector('.pki[data-pkid]') || l.querySelector('.pki[data-pknew]'); if (it) it.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, cancelable: true })); }
+    else if (e.key === 'Escape') e.target.parentElement.querySelector('.pkl').hidden = true;
+  });
+  document.addEventListener('mousedown', (e) => {
+    const it = e.target.closest && e.target.closest('.pki[data-pkid],.pki[data-pknew]');
+    if (it) { e.preventDefault(); document.querySelectorAll('.pkcb .pkl').forEach((l) => (l.hidden = true)); if (it.dataset.pknew) createPkg(it.dataset.pknew); else choosePkg(it.dataset.pkid); return; }
+    if (!e.target.closest || !e.target.closest('.pkcb')) document.querySelectorAll('.pkcb .pkl').forEach((l) => (l.hidden = true));
+  });
+  const _ps5 = paketSec;
+  paketSec = function () { const h = _ps5(), p = paketOf(L); return (p ? h.replace(/<div class=auto>/, `<div class=auto>${monLine(p)}<br>`) : h).replace(/<select id=pk>[\s\S]*?<\/select>/, comboHtml(p ? p.nama : '')); };
+
+  const _sv = suratView;
+  suratView = function () { if (GS) return gateView(); return _sv.apply(this, arguments); };
+  function gateView() {
+    const m = $('#main');
+    if (GS.step === 'pick') {
+      const top = sortedPk().slice(0, 8);
+      m.innerHTML = `<div class=gate><div class=head><h1>Buat surat</h1></div><p class=muted style="margin-top:-6px">Pilih paket terlebih dahulu. Surat yang sudah tersimpan di paket langsung muncul, dan isiannya tersimpan otomatis.</p><section class=sec><label style="margin-top:0">1 · Paket</label>${comboHtml('')}<p class=m>Pilih paket yang sudah ada dan datanya (surat tugas, satker, peserta, nilai) langsung terisi. Tulis nama lengkap, mis. “Pengadaan Benih … Tahun Anggaran 2026”.</p></section>${top.length ? `<h6>PAKET TERAKHIR</h6><div class="pkl stat">${top.map((p) => `<div class=pki data-pkid=${p.id}><span>${esc(p.nama)}</span><small>${lblPk(p.id)}</small></div>`).join('')}</div>` : ''}</div>`;
+      const i = m.querySelector('.pkq'); if (i) i.focus();
+      return;
+    }
+    const p = D.paket.find((x) => x.id === GS.pid); if (!p) { GS = { step: 'pick' }; return gateView(); }
+    const ls = inPkg(p.id).slice().sort((a, b) => (b.ts || 0) - (a.ts || 0));
+    m.innerHTML = `<div class=gate><div class=head><h1>Buat surat</h1></div><section class=sec><label style="margin-top:0">1 · Paket</label>${comboHtml(p.nama)}<p class=m>${ls.length} surat tersimpan · ${monLine(p)} · <a data-gwdet=1>Riwayat & detail paket</a></p></section>
+<h6>SURAT TERSIMPAN DI PAKET INI (${ls.length})</h6>${ls.length ? `<table class=ft><tr><th>SURAT</th><th>NOMOR</th><th>TANGGAL</th><th>OLEH</th><th></th></tr>${ls.map((s) => `<tr><td><i class=fi>${TPL[s.tpl].i}</i>${esc(TPL[s.tpl].n)}${['eval', 'batal', 'ubah', 'nego'].includes(s.tpl) && s.tayang ? ` <small class=muted>Tayang ${esc(s.tayang)}</small>` : ''}</td><td class=m>${esc(s.no || '—')}</td><td class=m>${s.tgl ? tgl(s.tgl) : '—'}</td><td class=m>${esc(s.by || '')}</td><td class=r><a data-gwo=${s.id}>Buka</a><a data-trash=${s.id} style="color:#b42318;margin-left:12px">Hapus</a></td></tr>`).join('')}</table>` : '<p class=muted>Belum ada surat di paket ini.</p>'}
+<h6>BUAT SURAT BARU DI PAKET INI</h6><div class=gwc>${KEYS.map((k) => { const has = lastOf(p.id, k); return `<div class=gwk><button class=gwb data-gwn=${k}>${TPL[k].i}<span>${esc(TPL[k].n)}</span>${has ? '<small>lanjutkan</small>' : ''}</button>${has ? `<a data-gwa=${k} title="Buat surat baru dengan isian disalin">＋ lagi</a>` : ''}</div>`; }).join('')}</div></div>`;
+  }
+  document.addEventListener('click', (e) => {
+    // pintu masuk "Buat surat": selalu pilih paket dulu
+    const nav = e.target.closest && e.target.closest('aside [data-v=surat]');
+    if (nav) { flush(); GS = { step: 'pick' }; return; }
+    const nw = e.target.closest && e.target.closest('#nw, #main [data-n]');
+    if (nw && !e.target.closest('#fm') && (nw.id === 'nw' || (nw.dataset.n && TPL[nw.dataset.n]))) { e.preventDefault(); e.stopImmediatePropagation(); flush(); GS = { step: 'pick', tpl: nw.id === 'nw' ? null : nw.dataset.n }; view = 'surat'; shell(); return; }
+    const c = e.target.closest && e.target.closest('[data-gwo],[data-gwn],[data-gwa],[data-gwdet]'); if (!c || !GS) return;
+    const pid = GS.pid;
+    if (c.dataset.gwo) { const s = D.surat.find((x) => x.id === c.dataset.gwo); if (s) openLetter(clone(s)); }
+    else if (c.dataset.gwn) goPackage(pid, c.dataset.gwn);
+    else if (c.dataset.gwa) { const s = lastOf(pid, c.dataset.gwa); if (s) againFrom(s); }
+    else if (c.dataset.gwdet) { curPk = pid; GS = null; view = 'pkt'; shell(); }
+  }, true);
+
+  const css6 = document.createElement('style');
+  css6.textContent = `.pkcb{position:relative}.pkcb .pkq{width:100%;margin:0}.pkl{border:1px solid var(--line,#dfe4ee);border-radius:12px;background:var(--card,#fff);max-height:300px;overflow:auto;box-shadow:0 8px 24px rgba(30,40,80,.12)}
+.pkcb .pkl{position:absolute;left:0;right:0;top:calc(100% + 4px);z-index:30}.pkl.stat{box-shadow:none;max-height:none;margin-bottom:10px}
+.pki{display:flex;justify-content:space-between;gap:14px;align-items:baseline;padding:10px 14px;cursor:pointer;border-bottom:1px solid rgba(120,130,160,.12)}.pki:last-child{border-bottom:0}.pki:hover{background:var(--soft,#eef2fb)}
+.pki span{flex:1}.pki small{color:var(--m,#6b7691);white-space:nowrap;font-size:11.5px}.pki.new{color:var(--pri,#2f6bff);font-weight:700}
+.gate{max-width:820px}.gwc{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px;margin:8px 0 20px}.gwk{position:relative}
+.gwb{display:flex;align-items:center;gap:10px;width:100%;text-align:left;padding:10px 12px;border:1px solid var(--line,#dfe4ee);border-radius:14px;background:var(--card,#fff);cursor:pointer;font:inherit;min-height:58px}.gwb:hover{background:var(--soft,#eef2fb)}
+.gwb .i3{width:30px;height:30px}.gwb span{flex:1;font-size:12.5px;font-weight:600}.gwb small{font-size:10.5px;color:var(--m,#6b7691)}
+.gwk>a{position:absolute;right:10px;bottom:4px;font-size:11px}`;
+  document.head.append(css6);
+
 })();
