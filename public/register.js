@@ -11,14 +11,6 @@
   document.head.append(css);
 
   const REG = {}; // tahun -> {rows, t}
-  const MADE = new Set(); // nomor yang dibuat otomatis saat mengetik (dihapus lagi bila surat berganti nomor)
-  const isFree = (r) => !r.lid && !r.perihal && !r.paket;
-  const freeNos = (y) => ((REG[y] && REG[y].rows) || []).filter(isFree).map((r) => r.no).sort((a, b) => a - b);
-  // ringkas daftar nomor menjadi rentang: [4890..4898, 4900] -> "4890–4898, 4900"
-  const toRanges = (a) => { const o = []; for (let i = 0; i < a.length; i++) { let j = i; while (j + 1 < a.length && a[j + 1] === a[j] + 1) j++; o.push(j > i ? `${a[i]}–${a[j]}` : `${a[i]}`); i = j; } return o.join(', '); };
-  // Nomor berikutnya = nomor siap pakai terkecil dari register; bila habis, nomor terbesar + 1
-  const _nn = nextNo;
-  nextNo = function (y) { const f = freeNos(y); if (f.length) return f[0]; const mx = Math.max(0, ...((REG[y] && REG[y].rows) || []).map((r) => r.no)); return Math.max(_nn(y), mx + 1); };
   const E = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const picList = () => [...(D.pokja || []).map((p) => String(p.nama || '').replace(/^(bapak|ibu)\s+/i, '').split(/\s+/)[0]).filter(Boolean), 'Kosong'];
   const perihalOf = (tpl) => TPL2PER[tpl] || (TPL[tpl] || {}).n || '';
@@ -43,12 +35,7 @@
   }
   // Surat yang berganti nomor melepas nomor lamanya (jadi kosong lagi) agar tidak ada nomor menggantung.
   async function release(y, lid, keep) {
-    for (const r of (REG[y]?.rows || []).filter((r) => r.lid === lid && r.no !== keep)) {
-      try {
-        if (MADE.has(y + ':' + r.no)) { MADE.delete(y + ':' + r.no); await api('nomor?y=' + y + '&no=' + r.no, 'DELETE'); }
-        else await api('nomor', 'PUT', { y, no: r.no, lid: '', perihal: '', paket: '', lokasi: '', tpl: '' });
-      } catch { /* abaikan */ }
-    }
+    for (const r of (REG[y]?.rows || []).filter((r) => r.lid === lid && r.no !== keep)) { try { await api('nomor', 'PUT', { y, no: r.no, lid: '', perihal: '', paket: '', lokasi: '', tpl: '' }); } catch { /* abaikan */ } }
   }
   const info = (l) => ({ tgl: l.tgl, perihal: perihalOf(l.tpl), paket: (D.paket.find((p) => p.id === l.pid) || {}).nama || '', lokasi: (D.paket.find((p) => p.id === l.pid) || {}).lokasi || '', tpl: l.tpl, lid: l.id });
 
@@ -57,22 +44,21 @@
     const y = Number(String(forLetter?.tgl || today()).slice(0, 4));
     const m = modal(`<div class=rg><h2>Register nomor surat ${y}</h2><p class=rgs id=rgi>Memuat…</p><div class=rgb id=rgb></div><div id=rgt></div></div>`);
     m.querySelector('.mbox').classList.add('rg');
-    let fPic = '', fQ = '', rows = [], showGap = false;
+    let fPic = '', fQ = '', rows = [];
     const draw = () => {
       const mx = Math.max(0, ...rows.map((r) => r.no)), byNo = new Map(rows.map((r) => [r.no, r]));
-      const mn = Math.min(mx, ...rows.map((r) => r.no)), show = [];
-      if (showGap) { for (let n = mn; n <= mx; n++) show.push(byNo.get(n) || { y, no: n, gap: 1 }); } else show.push(...rows.slice().sort((a, b) => a.no - b.no));
+      const show = []; for (let n = 1; n <= mx; n++) show.push(byNo.get(n) || { y, no: n, gap: 1 });
       const ok = (r) => (!fPic || (r.pic || 'Kosong') === fPic) && (!fQ || [r.perihal, r.paket, r.lokasi, r.by, r.no].join(' ').toLowerCase().includes(fQ));
-      const fr = rows.filter(isFree).map((r) => r.no).sort((a, b) => a - b), used = rows.length - fr.length;
-      $('#rgi', m).innerHTML = `${used} nomor terpakai · <b>${fr.length} nomor siap pakai</b>${fr.length ? ' (' + E(toRanges(fr)) + ')' : ''} · berikutnya <b>${fr.length ? fr[0] : mx + 1}</b>. Nomor dipesan di server sehingga tidak bisa ganda.`;
+      const free = rows.filter((r) => !r.lid && !r.perihal && !r.paket).length + show.filter((r) => r.gap).length;
+      $('#rgi', m).textContent = `${rows.length} nomor tercatat · terakhir ${mx || '—'} · berikutnya ${mx + 1}${free ? ' · ' + free + ' nomor kosong' : ''}. Nomor dipesan di server sehingga tidak bisa ganda.`;
       const pics = picList();
       $('#rgt', m).innerHTML = `<table class=rgt><tr><th>TANGGAL</th><th>PIC</th><th>NOMOR</th><th>PERIHAL</th><th>PAKET</th><th>LOKASI</th><th>FORMAT</th><th></th></tr>${show.filter(ok).reverse().map((r) => {
-        if (r.gap) return `<tr class=kos><td colspan=2></td><td class=no>${r.no}</td><td colspan=4 class=rgs>Belum ada di register — nomor terlewati</td><td class=bt>${forLetter ? `<a class=pk data-take=${r.no}>Pakai</a>` : ''}<a data-claim=${r.no}>Pesan</a></td></tr>`;
+        if (r.gap) return `<tr class=kos><td colspan=2></td><td class=no>${r.no}</td><td colspan=4 class=rgs>Kosong — nomor terlewati</td><td class=bt>${forLetter ? `<a class=pk data-take=${r.no}>Pakai</a>` : ''}<a data-claim=${r.no}>Pesan</a></td></tr>`;
         const mine = forLetter && r.lid === forLetter.id, used = r.lid || r.perihal, kos = !used && !r.paket;
         return `<tr class="${mine ? 'mine' : kos ? 'kos' : ''}" data-no=${r.no}><td><input type=date data-f=tgl value="${E(r.tgl)}"></td><td><select data-f=pic>${['', ...pics].map((p) => `<option ${p === (r.pic || '') ? 'selected' : ''}>${E(p)}</option>`).join('')}${r.pic && !pics.includes(r.pic) ? `<option selected>${E(r.pic)}</option>` : ''}</select></td><td class=no>${r.no}</td><td><select data-f=perihal><option value=""></option>${PERIHAL.map((p) => `<option ${p === r.perihal ? 'selected' : ''}>${E(p)}</option>`).join('')}${r.perihal && !PERIHAL.includes(r.perihal) ? `<option selected>${E(r.perihal)}</option>` : ''}</select></td><td><input data-f=paket list=rgpk value="${E(r.paket)}"></td><td><input data-f=lokasi value="${E(r.lokasi)}"></td><td class=fm>${E(fmt(r))}${r.by ? `<br>${E(r.by)}` : ''}</td><td class=bt>${forLetter && (!r.lid || mine) ? `<a class=pk data-take=${r.no}>${mine ? 'Dipakai' : 'Pakai'}</a>` : ''}${kos ? `<a data-del=${r.no} title="Hapus dari register">✕</a>` : ''}</td></tr>`;
       }).join('')}</table><datalist id=rgpk>${D.paket.map((p) => `<option value="${E(p.nama)}">`).join('')}</datalist>`;
     };
-    $('#rgb', m).innerHTML = `<input id=rgr placeholder="Rentang, mis. 4890-4898" style="min-width:190px"><button class="btn p" id=rga>+ Tambah rentang</button><button class=btn id=rgn>${forLetter ? 'Pakai nomor berikutnya' : '+ 1 nomor berikutnya'}</button><button class=btn id=rgz title="Hapus semua nomor yang belum terpakai, sisakan yang sudah terpakai">↺ Reset (sisakan yang terpakai)</button><label class=ck2><input type=checkbox id=rgg>Tampilkan nomor terlewati</label><select id=rgp><option value="">Semua PIC</option>${picList().map((p) => `<option>${E(p)}</option>`).join('')}</select><input id=rgq placeholder="Cari perihal / paket / lokasi…"><button class=btn id=rgx>⇩ Excel</button>`;
+    $('#rgb', m).innerHTML = `<button class="btn p" id=rgn>+ Ambil nomor berikutnya</button><button class=btn id=rg5>+ Siapkan 5 nomor</button><select id=rgp><option value="">Semua PIC</option>${picList().map((p) => `<option>${E(p)}</option>`).join('')}</select><input id=rgq placeholder="Cari perihal / paket / lokasi…"><button class=btn id=rgx>⇩ Excel</button>`;
     const refresh = async (force) => { try { rows = await regLoad(y, force); draw(); } catch (e) { $('#rgi', m).textContent = 'Gagal memuat register: ' + e.message; } };
     try { rows = await regLoad(y, true); const n = await backfill(y); if (n) rows = await regLoad(y, true); draw(); } catch (e) { $('#rgi', m).textContent = 'Gagal memuat register: ' + e.message; return; }
     const pic0 = () => { const f = (U.name || '').split(/\s+/)[0]; return picList().find((p) => f && p.toLowerCase() === f.toLowerCase()) || ''; };
@@ -80,30 +66,17 @@
       try {
         const body = { y, no, pic: pic0(), ...info(forLetter) };
         const cur = (REG[y]?.rows || []).find((r) => r.no === no);
-        if (cur) await api('nomor', 'PUT', { y, no, ...body, pic: cur.pic || body.pic }); else { await api('nomor', 'POST', body); MADE.add(y + ':' + no); }
+        if (cur) await api('nomor', 'PUT', { y, no, ...body, pic: cur.pic || body.pic }); else await api('nomor', 'POST', body);
         await release(y, forLetter.id, no); forLetter.no = no; m.remove(); openLetter(forLetter);
       } catch (e) { toast2 ? toast2(e.message) : alert(e.message); await refresh(true); }
     };
     $('#rgn', m).onclick = async () => {
       try {
-        if (forLetter) { const r = await api('nomor', 'POST', { y, pool: 1, pic: pic0(), ...info(forLetter) }); await release(y, forLetter.id, r.row.no); if (!r.pool) MADE.add(y + ':' + r.row.no); forLetter.no = r.row.no; m.remove(); openLetter(forLetter); }
+        if (forLetter) { const r = await api('nomor', 'POST', { y, pic: pic0(), ...info(forLetter) }); await release(y, forLetter.id, r.row.no); forLetter.no = r.row.no; m.remove(); openLetter(forLetter); }
         else { await api('nomor', 'POST', { y, pic: pic0(), tgl: today() }); await refresh(true); }
       } catch (e) { alert(e.message); refresh(true); }
     };
-    $('#rga', m).onclick = async () => {
-      const t = $('#rgr', m).value.trim(); if (!t) { $('#rgr', m).focus(); return; }
-      try { const r = await api('nomor', 'POST', { y, range: t, pic: pic0(), tgl: today() }); $('#rgr', m).value = ''; toast2 && toast2(`Ditambahkan ${r.added} nomor (${r.from}–${r.to})${r.skipped ? ', ' + r.skipped + ' sudah ada dan dilewati' : ''}`); } catch (e) { alert(e.message); }
-      refresh(true);
-    };
-    $('#rgr', m).onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); $('#rga', m).click(); } };
-    $('#rgz', m).onclick = async () => {
-      const n = rows.filter(isFree).length;
-      if (!n) { toast2 ? toast2('Tidak ada nomor kosong yang perlu dihapus') : alert('Tidak ada nomor kosong'); return; }
-      if (!confirm(`Reset register ${y}: hapus ${n} nomor yang belum terpakai dan sisakan ${rows.length - n} nomor yang sudah terpakai?`)) return;
-      try { const r = await api('nomor?y=' + y + '&free=1', 'DELETE'); toast2 && toast2(`${r.removed} nomor kosong dihapus`); } catch (e) { alert(e.message); }
-      refresh(true);
-    };
-    $('#rgg', m).onchange = (e) => { showGap = e.target.checked; draw(); };
+    $('#rg5', m).onclick = async () => { try { for (let i = 0; i < 5; i++) await api('nomor', 'POST', { y, pic: pic0(), tgl: today() }); } catch (e) { alert(e.message); } refresh(true); };
     $('#rgp', m).onchange = (e) => { fPic = e.target.value; draw(); };
     $('#rgq', m).oninput = (e) => { fQ = e.target.value.toLowerCase(); draw(); };
     $('#rgx', m).onclick = () => exportXls(y, rows);
@@ -130,21 +103,14 @@
   /* ---------- sambungan ke formulir surat ---------- */
   const _nb = numBox;
   numBox = function () {
-    return _nb.apply(this, arguments) + `<div class=qk style="margin-top:6px"><a data-rgo="pick">☰ Pilih dari register nomor</a><a data-rgo="next">＋ Pakai nomor berikutnya</a><a data-rgo="all">Lihat register</a></div><div class=qk style="margin-top:4px"><input id=rgrf placeholder="Tambah rentang nomor, mis. 4890-4898" style="flex:1;min-width:170px;margin:0"><a data-rgo="range">+ Tambah</a><a data-rgo="reset" title="Hapus nomor yang belum terpakai">↺ Reset</a></div>`;
+    return _nb.apply(this, arguments) + `<div class=qk style="margin-top:6px"><a data-rgo="pick">☰ Pilih dari register nomor</a><a data-rgo="next">＋ Ambil nomor berikutnya</a><a data-rgo="all">Lihat register</a></div>`;
   };
   document.addEventListener('click', async (e) => {
     const a = e.target.closest && e.target.closest('[data-rgo]'); if (!a || !L) return;
     e.preventDefault(); e.stopPropagation();
     if (a.dataset.rgo === 'next') {
       const y = Number(String(L.tgl || today()).slice(0, 4)), f = (U.name || '').split(/\s+/)[0], pic = picList().find((p) => f && p.toLowerCase() === f.toLowerCase()) || '';
-      try { const r = await api('nomor', 'POST', { y, pool: 1, pic, ...info(L) }); if (!r.pool) MADE.add(y + ':' + r.row.no); await release(y, L.id, r.row.no); REG[y] = null; L.no = r.row.no; openLetter(L); toast2 && toast2('Nomor ' + r.row.no + ' dipesan untuk surat ini'); } catch (er) { alert(er.message); }
-    } else if (a.dataset.rgo === 'range') {
-      const inp = document.querySelector('#rgrf'), t = inp && inp.value.trim(); if (!t) { inp && inp.focus(); return; }
-      const y = Number(String(L.tgl || today()).slice(0, 4)), f = (U.name || '').split(/\s+/)[0], pic = picList().find((p) => f && p.toLowerCase() === f.toLowerCase()) || '';
-      try { const r = await api('nomor', 'POST', { y, range: t, pic, tgl: today() }); await regLoad(y, true); inp.value = ''; const n = $('#nmtxt'); if (n) n.innerHTML = numInfo(); toast2 && toast2(`Ditambahkan ${r.added} nomor (${r.from}–${r.to})${r.skipped ? ', ' + r.skipped + ' sudah ada' : ''}`); } catch (er) { alert(er.message); }
-    } else if (a.dataset.rgo === 'reset') {
-      const y = Number(String(L.tgl || today()).slice(0, 4));
-      try { await regLoad(y, true); const n = freeNos(y).length; if (!n) { toast2 && toast2('Tidak ada nomor siap pakai yang perlu dihapus'); return; } if (!confirm(`Reset register ${y}: hapus ${n} nomor yang belum terpakai, sisakan yang sudah terpakai?`)) return; const r = await api('nomor?y=' + y + '&free=1', 'DELETE'); await regLoad(y, true); const el = $('#nmtxt'); if (el) el.innerHTML = numInfo(); toast2 && toast2(r.removed + ' nomor kosong dihapus'); } catch (er) { alert(er.message); }
+      try { const r = await api('nomor', 'POST', { y, pic, ...info(L) }); await release(y, L.id, r.row.no); REG[y] = null; L.no = r.row.no; openLetter(L); toast2 && toast2('Nomor ' + r.row.no + ' dipesan untuk surat ini'); } catch (er) { alert(er.message); }
     } else open(L);
   }, true);
 
@@ -154,7 +120,6 @@
     let h = _ni.apply(this, arguments); const y = Number(yr(L));
     const c = REG[y];
     if (!c || Date.now() - c.t > 20000) { if (!c || !c.busy) { REG[y] = c || { rows: [], t: 0 }; REG[y].busy = 1; regLoad(y, true).then(() => { REG[y].busy = 0; const n = $('#nmtxt'); if (n) n.innerHTML = numInfo(); }).catch(() => { REG[y].busy = 0; }); } }
-    const fr = freeNos(y); if (fr.length) h += `<br><span class=m>Nomor siap pakai: <b>${E(toRanges(fr))}</b></span>`;
     const o = c && L.no && c.rows.find((r) => r.no === +L.no && r.lid && r.lid !== L.id);
     if (o) h += `<br><span class=err>Nomor ${o.no} sudah dipesan${o.by ? ' oleh ' + E(o.by) : ''}${o.perihal ? ' untuk ' + E(o.perihal) : ''}. Pilih nomor lain dari register.</span>`;
     return h;
@@ -170,8 +135,7 @@
       try {
         const cur = (REG[y]?.rows || []).find((r) => r.no === no);
         if (cur && cur.lid === id) await api('nomor', 'PUT', { y, no, ...snap });
-        else if (cur && isFree(cur)) await api('nomor', 'PUT', { y, no, ...snap });
-        else { await api('nomor', 'POST', { y, no, ...snap, pic: '' }); MADE.add(y + ':' + no); }
+        else await api('nomor', 'POST', { y, no, ...snap, pic: '' });
         await release(y, id, no); regLoad(y, true).catch(() => {});
       } catch (e) { if (e.status === 409) { regLoad(y, true).then(() => { const n = $('#nmtxt'); if (n) n.innerHTML = numInfo(); }).catch(() => {}); toast2 && toast2(e.message + '. Ganti nomor surat ini.'); } }
     }, 700);

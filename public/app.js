@@ -216,7 +216,7 @@ const paketOf = (l) => D.paket.find((p) => p.id === l.pid);
 const yr = (l) => String(l.tgl || '').slice(0, 4);
 const numbered = (y) => D.surat.filter((s) => yr(s) === String(y) && TPL[s.tpl] && !TPL[s.tpl].nonum && +s.no);
 const lastNo = (y) => numbered(y).sort((a, b) => +b.no - +a.no)[0];
-let nextNo = (y) => (lastNo(y) ? +lastNo(y).no : 0) + 1;
+const nextNo = (y) => (lastNo(y) ? +lastNo(y).no : 0) + 1;
 let lastOf = (pid, t) => D.surat.filter((s) => s.pid === pid && s.tpl === t).sort((a, b) => b.ts - a.ts)[0];
 function bulanNo(l) { const m = pd(l.tgl || today()).getMonth() + 1; return l.blnMode === 'lalu' ? (m === 1 ? 12 : m - 1) : m; }
 const nomor = (l) => `${l.no || '......'}/${S().klas}/${S().unit}/${bulanNo(l)}/${yr(l)}`;
