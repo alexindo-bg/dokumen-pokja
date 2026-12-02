@@ -132,4 +132,76 @@ ${saved ? `<div class=bt><select data-pkmove><option value="">Pindahkan surat in
       else if (a) again();
     });
   };
+
+  /* ---------- 4. Sampah: hapus surat yang tidak diperlukan (bisa dipulihkan) ---------- */
+  const _NAVI = NAV.findIndex((x) => x[0] === 'set');
+  if (!NAV.some((x) => x[0] === 'sampah')) NAV.splice(_NAVI < 0 ? NAV.length : _NAVI, 0, ['sampah', 'Sampah', '🗑']);
+  const stamp = (t) => { const d = new Date(t || Date.now()), z = (n) => String(n).padStart(2, '0'); return `${d.getDate()} ${BL[d.getMonth()]} ${d.getFullYear()} ${z(d.getHours())}.${z(d.getMinutes())}`; };
+  const logA = (a, s) => { (D.log ||= []).push({ at: Date.now(), u: U.name, a, tpl: s.tpl, no: s.no || '', pid: s.pid }); if (D.log.length > 300) D.log.splice(0, D.log.length - 300); };
+  const dropDraf = (id) => { try { const d = JSON.parse(localStorage.getItem('draf') || 'null'); if (d && d.L && d.L.id === id) localStorage.removeItem('draf'); } catch { /* abaikan */ } };
+
+  async function restore(id) {
+    const i = (D.sampah || []).findIndex((x) => x.id === id); if (i < 0) return;
+    const s = clone(D.sampah[i]); delete s.dAt; delete s.dBy; D.sampah.splice(i, 1);
+    let msg = '';
+    if (s.no && window.regTake && !(await regTake(s))) { msg = ` Nomor ${s.no} sudah dipakai surat lain, jadi nomornya dikosongkan.`; delete s.no; }
+    D.surat.push(s); logA('memulihkan', s); dirty();
+    if (view === 'sampah') sampahView();
+    shell(); toast2 && toast2('Surat dipulihkan.' + msg);
+  }
+  async function trash(id) {
+    const s = D.surat.find((x) => x.id === id); if (!s) return;
+    if (!confirm(`Pindahkan "${TPL[s.tpl].n}${s.no ? ' No. ' + s.no : ''}" ke Sampah?\n\nNomornya kembali tersedia di register, dan surat bisa dipulihkan dari menu Sampah.`)) return;
+    const cur = L && L.id === id;
+    if (cur) { edId = null; clearTimeout(timer); }
+    D.surat.splice(D.surat.indexOf(s), 1);
+    (D.sampah ||= []).push({ ...clone(s), dAt: Date.now(), dBy: U.name });
+    logA('menghapus', s); dropDraf(id); dirty();
+    if (window.regFree) await regFree(s);
+    if (cur) { L = null; curPk = s.pid; view = D.paket.some((p) => p.id === s.pid) ? 'pkt' : 'home'; }
+    shell(); toast2 && toast2('Surat dipindahkan ke Sampah', 'Urungkan', () => restore(id));
+  }
+  function discardDraft() {
+    if (!confirm('Buang draf surat ini? Surat belum tersimpan sebagai surat tetap.')) return;
+    edId = null; clearTimeout(timer); dropDraf(L.id); const pid = L.pid; L = null; curPk = pid; view = D.paket.some((p) => p.id === pid) ? 'pkt' : 'home'; shell();
+  }
+
+  let sq = '';
+  window.sampahView = function () {
+    const all = D.sampah || [], q = sq.toLowerCase();
+    const ls = all.slice().sort((a, b) => (b.dAt || 0) - (a.dAt || 0)).filter((s) => !q || `${(TPL[s.tpl] || {}).n} ${s.no || ''} ${(paketOf(s) || {}).nama || ''} ${s.dBy || ''}`.toLowerCase().includes(q));
+    $('#main').innerHTML = `<div class=head><h1>Sampah</h1><input id=sqq placeholder="Cari surat terhapus…" value="${esc(sq)}" style="max-width:260px;margin-left:auto">${U.admin && all.length ? '<button class=btn id=sem style="color:#b42318">Kosongkan sampah</button>' : ''}</div>
+    <p class=muted>Surat yang dihapus dipindahkan ke sini dan tidak muncul di riwayat paket. Nomornya kembali tersedia di register. ${U.admin ? 'Hanya admin yang dapat menghapus permanen.' : 'Hapus permanen hanya dapat dilakukan admin.'}</p>
+    <table class=ft><tr><th>SURAT</th><th>PAKET</th><th>NOMOR</th><th>TANGGAL SURAT</th><th>DIHAPUS</th><th></th></tr>${ls.map((s) => `<tr><td><i class=fi>${(TPL[s.tpl] || {}).i || ''}</i>${esc((TPL[s.tpl] || {}).n || s.tpl)}</td><td class=m>${esc((paketOf(s) || {}).nama || '')}</td><td class=m>${esc(s.no || '—')}</td><td class=m>${s.tgl ? tgl(s.tgl) : '—'}</td><td class=m>${stamp(s.dAt)}<br>${esc(s.dBy || '')}</td><td class=r><a data-rs=${s.id}>Pulihkan</a>${U.admin ? `<a data-pm=${s.id} style="color:#b42318">Hapus permanen</a>` : ''}</td></tr>`).join('') || `<tr><td colspan=6 class=m>${all.length ? 'Tidak ada yang cocok.' : 'Sampah kosong.'}</td></tr>`}</table>`;
+    $('#sqq').oninput = (e) => { sq = e.target.value; const c = e.target.selectionStart; sampahView(); const n = $('#sqq'); n.focus(); n.setSelectionRange(c, c); };
+    const em = $('#sem'); if (em) em.onclick = () => { if (confirm(`Hapus permanen ${all.length} surat di Sampah? Ini tidak bisa dibatalkan.`)) { D.sampah = []; dirty(); sampahView(); shell(); } };
+    $('#main').onclick = (e) => {
+      const r = e.target.closest('[data-rs]'), m = e.target.closest('[data-pm]');
+      if (r) restore(r.dataset.rs);
+      else if (m && U.admin && confirm('Hapus permanen surat ini? Tidak bisa dibatalkan.')) { D.sampah = D.sampah.filter((x) => x.id !== m.dataset.pm); dirty(); sampahView(); shell(); }
+    };
+  };
+
+  // tombol Hapus: formulir surat, Beranda, dan riwayat paket
+  const trashCurrent = () => (isSaved(L) ? trash(L.id) : discardDraft());
+  const _form = form;
+  form = function () {
+    _form.apply(this, arguments);
+    const bar = document.querySelector('#fm .bar'); if (!bar || bar.querySelector('#trb')) return;
+    const b = document.createElement('button'); b.className = 'btn'; b.id = 'trb'; b.style.cssText = 'color:#b42318;margin-left:auto'; b.textContent = '🗑 Hapus'; b.title = 'Pindahkan surat ini ke Sampah'; b.onclick = trashCurrent; bar.append(b);
+  };
+  const addTrash = () => document.querySelectorAll('#main a[data-o]').forEach((a) => {
+    const box = a.parentElement; if (!box || box.querySelector('[data-trash]')) return;
+    const t = document.createElement('a'); t.dataset.trash = a.dataset.o; t.textContent = 'Hapus'; t.style.cssText = 'margin-left:14px;color:#b42318;font-weight:700;font-size:12px'; box.append(t);
+  });
+  const _hl = homeList; homeList = function () { _hl.apply(this, arguments); addTrash(); };
+  const _pd = pktDetail; pktDetail = function () { _pd.apply(this, arguments); addTrash(); };
+  document.addEventListener('click', (e) => { const t = e.target.closest && e.target.closest('[data-trash]'); if (t) { e.preventDefault(); e.stopPropagation(); trash(t.dataset.trash); } }, true);
+
+  // jumlah isi Sampah di menu samping
+  const _sh2 = shell;
+  shell = function () {
+    _sh2.apply(this, arguments);
+    const n = (D.sampah || []).length, a = document.querySelector('aside [data-v=sampah] .tx'); if (a && n) a.textContent = `Sampah (${n})`;
+  };
 })();

@@ -81,7 +81,7 @@ function shell() {
   $('#bell').onclick = () => { popOpen = popOpen === 'b' ? '' : 'b'; drawPop(); };
   $('#tq').onkeydown = (e) => { if (e.key === 'Enter') { popOpen = 's'; drawPop(e.target.value); } };
   drawPop();
-  ({ home: homeView, surat: suratView, pkt: pktView, dash: dashView, mon: monView, drv: driveView, set: setView })[view]();
+  ({ home: homeView, surat: suratView, pkt: pktView, dash: dashView, mon: monView, drv: driveView, sampah: sampahView, set: setView })[view]();
 }
 let NT = [];
 function drawPop(q) {
