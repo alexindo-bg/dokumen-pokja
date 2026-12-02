@@ -77,8 +77,12 @@ export default async function handler(req, res) {
       const sets = [], args = [];
       for (const k of F) if (k in b) { sets.push(k + '=?'); args.push(clean(b[k])); }
       if (!sets.length) return send(res, 400, { error: 'Tidak ada perubahan' });
-      const r = await db.execute({ sql: `UPDATE nomor SET ${sets.join(',')},ts=? WHERE y=? AND no=?`, args: [...args, Date.now(), y, no] });
-      return r.rowsAffected ? send(res, 200, { ok: 1 }) : send(res, 404, { error: 'Nomor tidak ada di register' });
+      // claim: hanya boleh bila nomor masih kosong atau sudah milik surat yang sama (mencegah rebutan)
+      const guard = b.claim ? ` AND (${FREE} OR COALESCE(lid,'')=?)` : '';
+      const r = await db.execute({ sql: `UPDATE nomor SET ${sets.join(',')},ts=? WHERE y=? AND no=?${guard}`, args: [...args, Date.now(), y, no, ...(b.claim ? [clean(b.lid)] : [])] });
+      if (r.rowsAffected) return send(res, 200, { ok: 1 });
+      if (b.claim) { const x = (await db.execute({ sql: 'SELECT by FROM nomor WHERE y=? AND no=?', args: [y, no] })).rows[0]; if (x) return send(res, 409, { error: `Nomor ${no} sudah dipakai${x.by ? ' oleh ' + x.by : ''}. Pilih nomor lain.` }); }
+      return send(res, 404, { error: 'Nomor tidak ada di register' });
     }
     if (req.method === 'DELETE' && (q.free || b.free)) {
       if (!isAdmin) return send(res, 403, { error: 'Hanya admin yang dapat mereset nomor.' });
