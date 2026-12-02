@@ -211,7 +211,7 @@ function pktInfo(pid) {
     if (s.tpl === 'batal') t.batal = s; else if (s.tpl === 'eval') t.eval = s; else if (s.tpl === 'ubah') t.ubah.push(s); else t.nego = s;
   }
   const tn = [...m.values()].sort((a, b) => a.n - b.n);
-  tn.forEach((t) => { t.st = t.batal ? 'batal' : t.eval && winnerOf(itemsPes(t.eval), t.eval.items[0].win) ? 'selesai' : 'jalan'; });
+  tn.forEach((t) => { t.st = t.batal ? 'batal' : t.eval && winnerOf(itemsPes(t.eval), t.eval.items[0].win) ? 'selesai' : t.eval && (t.eval.items || []).every((it) => it.win === 'gagal' || (it.pes || []).length) && (t.eval.items || []).length ? 'gagal' : 'jalan'; });
   const by = (t) => ls.filter((s) => s.tpl === t), lap = by('lap').pop(), bukti = by('bukti').pop(), dmk = by('dmk').pop();
   const last = tn[tn.length - 1];
   const status = lap ? 'Selesai' : !last ? 'Belum tayang' : last.st === 'batal' ? 'Batal' : 'Tayang';
@@ -225,13 +225,14 @@ function pktNext(I) {
   if (!I.dmk && !I.tn.length) return { t: 'Buat dokumen mini kompetisi dulu.', b: 'Buat dokumen mini kompetisi', tpl: 'dmk' };
   if (!I.last) return { t: 'Paket belum tayang — isi BA hasil evaluasi setelah penayangan selesai.', b: 'Isi BA hasil evaluasi', tpl: 'eval' };
   if (I.last.st === 'batal') return { t: `Tayang ${I.last.n} dibatalkan. Siapkan tayang ${I.last.n + 1}.`, b: `Isi BA hasil evaluasi tayang ${I.last.n + 1}`, tpl: 'eval', ex: { tayang: String(I.last.n + 1) }, b2: ['Perpanjang / ubah paket', 'ubah', { tayang: String(I.last.n + 1) }] };
+  if (I.last.st === 'gagal') return { t: `Tayang ${I.last.n} dinyatakan GAGAL (tidak ada pemenang). Buat laporan hasil pemilihan (GAGAL), atau siapkan tayang ${I.last.n + 1}.`, b: 'Buat laporan hasil pemilihan (GAGAL)', tpl: 'lap', b2: [`BA hasil evaluasi tayang ${I.last.n + 1}`, 'eval', { tayang: String(I.last.n + 1) }] };
   if (I.last.st === 'jalan') return { t: `Tayang ${I.last.n} sedang berjalan. Isi peserta dari papan peringkat setelah penayangan selesai.`, b: 'Isi BA hasil evaluasi', ...(I.last.eval ? o(I.last.eval) : { tpl: 'eval', ex: { tayang: String(I.last.n) } }), c: ['BA pembatalan (tanpa/1 penawar)', 'batal', { tayang: String(I.last.n) }] };
   if (!I.bukti) return { t: 'Pemenang sudah ditetapkan. Lanjutkan klarifikasi & pembuktian kualifikasi.', b: 'Buat undangan pembuktian', tpl: 'bukti', b2: ['BA kesepakatan negosiasi harga', 'nego', { tayang: String(I.last.n) }] };
   return { t: 'Pembuktian selesai. Susun BA hasil klarifikasi dan laporan hasil pemilihan untuk PPK.', b: 'Buat laporan hasil pemilihan', tpl: 'lap', b2: ['BA hasil klarifikasi', 'bakla', {}] };
 }
 const guessTayang = (pid, tpl) => {
   const I = pktInfo(pid); if (!I.last) return '1';
-  if (tpl === 'eval' && I.last.st === 'batal') return String(I.last.n + 1);
+  if (tpl === 'eval' && (I.last.st === 'batal' || I.last.st === 'gagal')) return String(I.last.n + 1);
   return String(I.last.n);
 };
 const _nl0 = newLetter;
@@ -239,7 +240,7 @@ newLetter = function (tpl, from) {
   const l = _nl0(tpl, from);
   if (['eval', 'batal', 'ubah', 'nego'].includes(tpl) && l.pid && !l.tayang) l.tayang = guessTayang(l.pid, tpl);
   if (tpl === 'nego') { l.prods2 ||= [defN()]; l.ppn ??= '11'; }
-  if (tpl === 'lap' && l.pid) { const I = pktInfo(l.pid); if (I.tn.some((t) => t.st === 'batal')) l.ulang = true; const u = lastOf(l.pid, 'ubah'); const ub = u && (u.items || []).filter((x) => x.t === 'tayang' && x.baru).pop(); if (ub && !l.selesai) l.selesai = ub.baru; }
+  if (tpl === 'lap' && l.pid) { const I = pktInfo(l.pid); if (I.tn.some((t) => t.st === 'batal' || (t.st === 'gagal' && I.tn.length > 1))) l.ulang = true; const u = lastOf(l.pid, 'ubah'); const ub = u && (u.items || []).filter((x) => x.t === 'tayang' && x.baru).pop(); if (ub && !l.selesai) l.selesai = ub.baru; }
   return l;
 };
 const openNew = (tpl, pid, ex) => openLetter(Object.assign(newLetter(tpl, { pid }), ex || {}));
@@ -254,6 +255,7 @@ function pktBoard(I) {
     let stamp = '<div class="stp n">BELUM</div>', tx2 = 'Belum ada BA.';
     if (t.st === 'batal') { stamp = `<div class="stp r">BATAL<small>${esc(alasanTxt(t.batal).slice(0, 34) || 'dibatalkan')}</small></div>`; tx2 = 'Pembatalan paket, ' + esc(alasanTxt(t.batal) || '—'); }
     if (t.st === 'jalan') { stamp = '<div class="stp a">BERJALAN</div>'; tx2 = 'Peserta belum diisi'; }
+    if (t.st === 'gagal') { stamp = '<div class="stp r">GAGAL<small>tidak ada pemenang</small></div>'; tx2 = 'Tidak ada calon pemenang'; }
     if (t.st === 'selesai') { const w = winnerOf(itemsPes(t.eval), t.eval.items[0].win); stamp = '<div class="stp g">SELESAI<small>ada pemenang</small></div>'; tx2 = `Pemenang: ${esc(w.nama)}<br>${rp(w.nilai)}`; }
     return `<div><h5>Tayang ${t.n}</h5><span class=m>${rng}</span>${ub ? `<span class="bd m" style="margin-top:4px;display:inline-block">diperpanjang s.d. ${sd(ub.baru)}</span>` : ''}<div>${stamp}</div>${tx2}<span class=m>${no}</span></div>`;
   };

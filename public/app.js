@@ -80,6 +80,9 @@ Skema penawaran: Mini Kompetisi Itemized, yaitu penawaran, peringkat, dan pemena
 Peraturan Lembaga Kebijakan Pengadaan Barang/Jasa Pemerintah Nomor 2 Tahun 2026 tentang Katalog Elektronik pada Pengadaan Barang/Jasa Pemerintah;
 Surat Tugas {pejabatST} Nomor {stNo} tanggal {stTgl} tentang Kelompok Kerja Pemilihan paket {nama};
 Berita Acara Hasil Evaluasi Mini Kompetisi Nomor {baNo} tanggal {baTgl}.`,
+  lapTindakGagal: `Pokja Pemilihan memberitahukan mini kompetisi gagal kepada seluruh peserta melalui Aplikasi Katalog Elektronik dan kepada PPK;
+PA/KPA, PPK, dan Pokja Pemilihan melakukan reviu atas penyebab mini kompetisi gagal;
+Berdasarkan hasil reviu, Pokja Pemilihan melaksanakan mini kompetisi kembali atau mengganti metode pemilihan.`,
   lapTindak: `PPK/KPA mereviu laporan hasil pemilihan penyedia;
 PPK/KPA menetapkan Surat Penunjukan Penyedia Barang/Jasa (SPPBJ);
 Dalam hal PPK/KPA tidak menyetujui hasil pemilihan Penyedia, PPK/KPA menyampaikan penolakan tersebut kepada Pokja Pemilihan disertai dengan alasan dan bukti.`,
@@ -93,7 +96,7 @@ Dalam hal PPK/KPA tidak menyetujui hasil pemilihan Penyedia, PPK/KPA menyampaika
   evalIsi: `Dengan ini kami Pokja Pemilihan telah melaksanakan proses evaluasi Mini Kompetisi dengan uraian sebagai berikut:`,
   evalPenutup: `Demikian Berita Acara ini dibuat dengan sebenarnya untuk dipergunakan sebagaimana mestinya.`,
 };
-const TXL = { dmkDasar: 'DMK — Dasar hukum (satu per baris)', dmkIsi: 'DMK — Isi bab B–H ("# Judul", "- butir", [KATEGORI] = tabel kategori)', reviuIsi: 'Undangan reviu — paragraf pembuka', buktiIsi: 'Undangan pembuktian — paragraf pembuka', buktiPenutup: 'Undangan pembuktian — kalimat sebelum penutup', buktiTembusan: 'Undangan pembuktian — tembusan', evalPembuka: 'BA hasil evaluasi — pembuka', evalIsi: 'BA hasil evaluasi — kalimat sebelum tabel hasil', evalPenutup: 'BA hasil evaluasi — penutup', lapDasar: 'Laporan — dasar pelaksanaan', lapTindak: 'Laporan — tindak lanjut', lapTembusan: 'Laporan — tembusan' };
+const TXL = { lapTindakGagal: 'Laporan hasil  tindak lanjut bila mini kompetisi GAGAL (satu butir per baris)',  dmkDasar: 'DMK — Dasar hukum (satu per baris)', dmkIsi: 'DMK — Isi bab B–H ("# Judul", "- butir", [KATEGORI] = tabel kategori)', reviuIsi: 'Undangan reviu — paragraf pembuka', buktiIsi: 'Undangan pembuktian — paragraf pembuka', buktiPenutup: 'Undangan pembuktian — kalimat sebelum penutup', buktiTembusan: 'Undangan pembuktian — tembusan', evalPembuka: 'BA hasil evaluasi — pembuka', evalIsi: 'BA hasil evaluasi — kalimat sebelum tabel hasil', evalPenutup: 'BA hasil evaluasi — penutup', lapDasar: 'Laporan — dasar pelaksanaan', lapTindak: 'Laporan — tindak lanjut', lapTembusan: 'Laporan — tembusan' };
 const tx = (k) => (D.tpl[k] != null && D.tpl[k] !== '' ? D.tpl[k] : TX[k]);
 
 const DEF = () => ({
@@ -220,7 +223,7 @@ let nextNo = (y) => (lastNo(y) ? +lastNo(y).no : 0) + 1;
 let lastOf = (pid, t) => D.surat.filter((s) => s.pid === pid && s.tpl === t).sort((a, b) => b.ts - a.ts)[0];
 function bulanNo(l) { const m = pd(l.tgl || today()).getMonth() + 1; return l.blnMode === 'lalu' ? (m === 1 ? 12 : m - 1) : m; }
 const nomor = (l) => `${l.no || '......'}/${S().klas}/${S().unit}/${bulanNo(l)}/${yr(l)}`;
-const winnerOf = (pes, win) => { pes = pes || []; if (win !== '' && win != null && pes[+win]) return pes[+win]; return pes.find((x) => x.st === 'Memenuhi'); };
+const winnerOf = (pes, win) => { pes = pes || []; if (win === 'gagal') return undefined; if (win !== '' && win != null && pes[+win]) return pes[+win]; return pes.find((x) => x.st === 'Memenuhi'); };
 const itemsPes = (l) => (l.tpl === 'eval' ? (l.items && l.items[0] ? l.items[0].pes : []) : l.pes || []);
 const clone = (x) => JSON.parse(JSON.stringify(x));
 const qdate = (n) => { const d = new Date(); let k = 0; while (k < n) { d.setDate(d.getDate() + 1); if (d.getDay() % 6) k++; } if (n === 0) return today(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
@@ -271,8 +274,9 @@ function lapAuto(l) {
   const pes = l.pes || [], w = winnerOf(pes, l.win), wi = pes.indexOf(w), cr = bk ? bk.cara : 'Daring';
   const baNo = l.baNo || (ev ? nomor(ev) : '......'), baTgl = l.baTgl || (ev ? ev.tgl : ''), tb2 = l.tglBukti || (bk ? bk.tglKeg : '');
   const ubT = ub && (ub.items || []).filter((x) => x.t === 'tayang' && x.baru).slice(-1)[0];
-  const docs = lines(l.docsLap).length ? lines(l.docsLap) : ['Berita Acara Hasil Evaluasi Mini Kompetisi', 'Berita Acara Pembuktian dan Klarifikasi', 'Dokumen Penawaran dari ' + (w ? w.nama : '......')];
-  return { p, pes, w, wi, baNo, baTgl, tb2, ub, ubT, docs, cr };
+  const gagal = !w; // tidak ada calon pemenang -> mini kompetisi dinyatakan GAGAL
+  const docs = lines(l.docsLap).length ? lines(l.docsLap) : gagal ? ['Berita Acara Hasil Evaluasi Mini Kompetisi'] : ['Berita Acara Hasil Evaluasi Mini Kompetisi', 'Berita Acara Pembuktian dan Klarifikasi', 'Dokumen Penawaran dari ' + (w ? w.nama : '......')];
+  return { p, pes, w, wi, baNo, baTgl, tb2, ub, ubT, docs, cr, gagal };
 }
 function A(l) {
   const p = paketOf(l) || {}, v = vars(l), a = {};
@@ -280,13 +284,17 @@ function A(l) {
   if (l.tpl === 'bukti') { a.hal = 'Undangan Pembuktian dan Klarifikasi Kualifikasi Penyedia'; a.tembusan = fill(tx('buktiTembusan'), v); a.minta = tx('buktiPenutup'); }
   if (l.tpl === 'lap') {
     const x = lapAuto(l), vv = { ...v, baNo: x.baNo, baTgl: tgl(x.baTgl), pemenang: x.w ? x.w.nama : '......' };
-    a.hal = `Laporan Hasil Katalog Elektronik Paket ${p.nama || ''}`; a.tembusan = fill(tx('lapTembusan'), vv); a.dasar = lines(fill(tx('lapDasar'), vv)).join('\n'); a.tindak = tx('lapTindak');
+    a.hal = `Laporan Hasil Katalog Elektronik Paket ${p.nama || ''}`; a.tembusan = fill(tx('lapTembusan'), vv); a.dasar = lines(fill(tx('lapDasar'), vv)).join('\n'); a.tindak = x.gagal ? tx('lapTindakGagal') : tx('lapTindak');
     const pel = [`Pelaksanaan ${p.nama || '......'} dilaksanakan melalui katalog elektronik mini kompetisi ${p.metode || 'Itemized'}, kontrak harga satuan.`, `Penayangan mini kompetisi pada https://katalog.inaproc.id/ dilaksanakan mulai ${dtm(l.mulai)} sampai dengan ${dtm(l.selesai)}.`];
     if (l.ulang) pel.push('Penayangan pertama paket dinyatakan gagal, sehingga paket ditayangkan ulang.');
     if (x.ubT) pel.push(`Batas akhir masa tayang (pemasukan penawaran) diperpanjang sampai dengan ${dtm(x.ubT.baru)} sesuai Berita Acara Perubahan Paket Kompetisi Nomor ${nomor(x.ub)} tanggal ${tgl(x.ub.tgl)}.`);
     pel.push(`Dari ${x.pes.length} (${tb(x.pes.length) || 'nol'}) penawaran pada papan peringkat mini kompetisi, hasil evaluasi penawaran (administrasi, kualifikasi, teknis, dan harga) dituangkan dalam Berita Acara Hasil Evaluasi Mini Kompetisi Nomor ${x.baNo} tanggal ${tgl(x.baTgl)}.`);
-    pel.push(`Klarifikasi dan pembuktian kualifikasi terhadap ${x.w ? x.w.nama : '......'} (peringkat ke-${x.wi >= 0 ? x.wi + 1 : '...'} pada papan peringkat mini kompetisi) dilaksanakan pada ${hari(x.tb2)}, ${tgl(x.tb2)} ${x.cr === 'Luring' ? 'secara luring' : 'melalui Zoom Meeting'}, dengan nilai penawaran ${x.w ? rp(x.w.nilai) : '......'}.`);
-    a.pel = pel.join('\n'); a.penutup = `Bersama ini kami sampaikan ${listID(x.docs, 'serta')}. Demikian laporan ini disampaikan, atas perhatian dan kerjasamanya diucapkan terima kasih.`;
+    if (!x.gagal) pel.push(`Klarifikasi dan pembuktian kualifikasi terhadap ${x.w ? x.w.nama : '......'} (peringkat ke-${x.wi >= 0 ? x.wi + 1 : '...'} pada papan peringkat mini kompetisi) dilaksanakan pada ${hari(x.tb2)}, ${tgl(x.tb2)} ${x.cr === 'Luring' ? 'secara luring' : 'melalui Zoom Meeting'}, dengan nilai penawaran ${x.w ? rp(x.w.nilai) : '......'}.`);
+    else if (l.klOn) { // GAGAL + dilakukan Klarifikasi Lapang/Teknis (pilihan)
+      const J = { teknis: 'Klarifikasi teknis', lapang: 'Klarifikasi lapang', lapang_teknis: 'Klarifikasi lapang dan teknis' }[l.klJenis || 'lapang_teknis'], luring = l.klCara === 'Luring';
+      pel.push(`${J} terhadap ${l.klKepada || 'penyedia pada papan peringkat mini kompetisi'} dilaksanakan pada ${l.klTgl ? hari(l.klTgl) + ', ' + tgl(l.klTgl) : '............'} ${luring ? 'secara luring' + (l.klTempat ? ' di ' + l.klTempat : '') : 'melalui Zoom Meeting'}${l.klHasil ? ', dengan hasil ' + String(l.klHasil).trim().replace(/[.;]+$/, '') : ''}.`);
+    }
+    a.pel = pel.join('\n'); a.penutup = `Bersama ini kami sampaikan ${listID(x.docs, 'serta')}${x.gagal && !lines(l.docsLap).length ? ' beserta dokumen pendukungnya' : ''}. Demikian laporan ini disampaikan, atas perhatian dan kerjasamanya diucapkan terima kasih.`;
   }
   return a;
 }
@@ -311,6 +319,7 @@ const PB = '<div class=pgb></div>'; // pemisah halaman paksa (dipakai paginasi d
 /* judul bertingkat gaya Word: nomor menggantung, tingkat 1 = A. / B., tingkat 2 = 1. / 2., tingkat 3 = a. / b. */
 const hl = (lv, no, t, bold) => `<p class="hl l${lv}${bold ? ' hb' : ''} kn"><span class=hn>${no}</span><span class=ht>${t}</span></p>`;
 const pesTableEval = (pes) => `<table class="b ev"><tr><th style="width:8%">No.</th><th style="width:27%">Nama Peserta Kompetisi</th><th style="width:24%">Nilai Penawaran</th><th style="width:16%">Hasil Evaluasi</th><th>Keterangan</th></tr>${(pes || []).map((x, i) => `<tr><td style="text-align:center">${i + 1}.</td><td>${esc(x.nama)}</td><td style="white-space:nowrap">${rpd(x.nilai)}</td><td style="text-align:center"><i>${esc(x.st)}</i></td><td style="text-align:justify">${esc(x.ket)}</td></tr>`).join('') || '<tr><td colspan=5 style="height:24px"></td></tr>'}</table>`;
+const pesTableGagal = (pes) => { const rows = (pes || []).length ? pes : [{ nama: '............', nilai: '', st: '', ket: '' }]; return `<table class=b style="margin:6px 0"><tr><th style="width:32px">No</th><th>Nama Peserta</th><th>Nilai Penawaran</th><th>Hasil</th><th>Keterangan</th></tr>${rows.map((x, i) => `<tr><td style="text-align:center">${i + 1}</td><td>${esc(x.nama)}</td><td style="text-align:right">${x.nilai ? rp(x.nilai) : '—'}</td><td style="text-align:center">${esc(x.st || '—')}</td><td>${esc(x.ket || '—')}</td></tr>`).join('')}</table>`; };
 const pesTable = (pes, hps) => `<table class=b style="margin:6px 0"><tr><th style="width:32px">No</th><th>Nama Peserta</th><th>Nilai Penawaran</th><th>Hasil</th><th>Keterangan</th></tr>${pes.map((x, i) => `<tr><td style="text-align:center">${i + 1}</td><td>${esc(x.nama)}</td><td style="text-align:right">${rp(x.nilai)}${hps && x.nilai ? `<br><small>${((x.nilai / hps) * 100).toFixed(2).replace('.', ',')}% HPS</small>` : ''}</td><td style="text-align:center">${esc(x.st)}</td><td>${esc(x.ket)}</td></tr>`).join('') || '<tr><td colspan=5 style="height:24px"></td></tr>'}</table>`;
 const rowsPaket = (l, p, extra = []) => kv([['Nama Paket Kompetisi', esc(l.kegiatan || p.nama)], ['Nama Instansi/Satuan Kerja', esc(`${p.instansi || S().instansi} / ${p.satker || ''}`)], ['Nilai Pagu Anggaran', rupiahKata(num(p.pagu))], ['Nilai HPS', rupiahKata(num(p.hps))], ['Sumber Anggaran', esc(`${p.sumber || ''} Tahun Anggaran ${p.tahun || yr(l)}`)], ['Lokasi Pekerjaan/Pengiriman', esc(p.lokasi)], ['Jenis Mini Kompetisi', esc(l.jenisMK || `Mini Kompetisi Barang ${p.metode || 'Itemized'}`)], ...extra], 200);
 
@@ -350,6 +359,7 @@ const R = {
   eval(l, p, v) {
     const hps = num(p.hps), its = l.items || [], multi = its.length > 1, met = esc(p.metode || 'Itemized');
     const win = its.map((it) => winnerOf(it.pes, it.win)), tunjuk = (D.pokja.find((x) => x.id === l.akun) || angOf(l)[0]?.p || {}).nama || '......';
+    const gagalSemua = win.length > 0 && win.every((w) => !w), gagalSebagian = !gagalSemua && win.some((w) => !w);
     const pemTxt = multi ? '' : win[0] ? `${esc(win[0].nama)} dengan nilai penawaran ${rp(win[0].nilai)}` : '......';
     const nmIt = (it, i) => esc(it.nama || (multi ? `Item ${i + 1}` : p.nama));
     const papan = its.map((it, i) => { const t = papanTable(l, it.pes, false); return t ? `${multi ? `<p class="kn in1" style="margin:8px 0 3px"><b>${nmIt(it, i)}</b></p>` : ''}${t}` : ''; }).join('');
@@ -362,8 +372,9 @@ const R = {
     ${hl(1, 'B.', 'Evaluasi', 1)}${hl(2, '1.', `Evaluasi dalam Mini Kompetisi <i>${met}</i> Barang`)}${its.map((it, i) => `${hl(3, String.fromCharCode(97 + i) + '.', nmIt(it, i))}${pesTableEval(it.pes)}`).join('')}
     <p>Berdasarkan proses evaluasi yang telah dilakukan, dengan ini Pokja Pemilihan menyatakan dan menyepakati sebagai berikut:</p>
     ${ol(['Pokja Pemilihan telah melakukan dan menyetujui hasil seluruh proses evaluasi kepada Pelaku Usaha/Penyedia di papan peringkat Mini Kompetisi pada Aplikasi Katalog Elektronik;',
-      `Berdasarkan hasil seluruh proses evaluasi sebagaimana tercantum di atas, Pokja Pemilihan menyepakati pemenang Pengadaan Barang pada Mini Kompetisi <i>${met}</i> yaitu ${multi ? '<br>' + its.map((it, i) => `${i + 1}) ${nmIt(it, i)}: ${win[i] ? `${esc(win[i].nama)} dengan nilai penawaran ${rp(win[i].nilai)}` : '......'}`).join('<br>') : pemTxt}.`,
-      `Pokja Pemilihan menunjuk dan melimpahkan kewenangan kepada Pokja ${esc(tunjuk)} untuk melakukan proses Mini Kompetisi pada Aplikasi Katalog Elektronik. Namun, tidak melepaskan segala keputusan dan tanggung jawab setiap anggota Pokja Pemilihan.`,
+      gagalSemua ? `Berdasarkan hasil seluruh proses evaluasi sebagaimana tercantum di atas, Pokja Pemilihan menyatakan bahwa tidak ada pemenang pada kompetisi produk ini${multi ? ' (seluruh item)' : ''} karena tidak terdapat penyedia yang memenuhi persyaratan, sehingga Mini Kompetisi <i>${met}</i> dinyatakan <b>GAGAL</b>.`
+        : `Berdasarkan hasil seluruh proses evaluasi sebagaimana tercantum di atas, Pokja Pemilihan menyepakati pemenang Pengadaan Barang pada Mini Kompetisi <i>${met}</i> yaitu ${multi ? '<br>' + its.map((it, i) => `${i + 1}) ${nmIt(it, i)}: ${win[i] ? `${esc(win[i].nama)} dengan nilai penawaran ${rp(win[i].nilai)}` : 'tidak ada pemenang pada kompetisi produk ini (<b>GAGAL</b>)'}`).join('<br>') : pemTxt}.${gagalSebagian ? ' Mini Kompetisi untuk item yang tidak memiliki pemenang dinyatakan <b>GAGAL</b>.' : ''}`,
+      `Pokja Pemilihan menunjuk dan melimpahkan kewenangan kepada Pokja ${esc(tunjuk)} untuk ${gagalSemua ? 'menindaklanjuti Mini Kompetisi yang dinyatakan gagal' : 'melakukan proses Mini Kompetisi'} pada Aplikasi Katalog Elektronik. Namun, tidak melepaskan segala keputusan dan tanggung jawab setiap anggota Pokja Pemilihan.`,
       'Segala keputusan dan tindakan yang disepakati oleh seluruh anggota Pokja Pemilihan pada proses evaluasi sebagaimana diatur di dalam Berita Acara ini merupakan kesepakatan bersama yang sah.',
       'Apabila terdapat perbedaan antara Berita Acara ini dengan hasil dalam Aplikasi Katalog Elektronik, maka yang digunakan adalah informasi dan keputusan yang terdapat dalam Aplikasi Katalog Elektronik. Dalam hal tersebut, maka dokumen berita acara ini dapat disesuaikan.'])}
     <p class=kn>Demikian Berita Acara Hasil Evaluasi Mini Kompetisi dibuat untuk dipergunakan sebagaimana mestinya.</p>${angTable(l)}`;
@@ -389,8 +400,8 @@ const R = {
     ${H('A', 'Dasar Pelaksanaan')}${ol(lines(gv(l, 'dasar')).map(esc))}
     ${l.dataPaket !== false ? `${H('B', 'Data Paket')}<table class=b>${[['Kode RUP', p.rup], ['Nama Paket', p.nama], ['Satuan Kerja', p.satker], ['Sumber Dana', p.sumber], ['Nilai Pagu', rp(num(p.pagu))], ['Nilai HPS', rp(hps)], ['Metode / Kontrak', p.metodeKontrak || `Katalog Elektronik – Mini Kompetisi ${p.metode || 'Itemized'} / Harga Satuan`], ['Lokasi Pekerjaan', p.lokasi], ['Jangka Waktu Pelaksanaan', tgl(p.waktu)]].map(([a, b]) => `<tr><th style="width:36%;text-align:left">${a}</th><td>${esc(b)}</td></tr>`).join('')}</table>` : ''}
     ${H(l.dataPaket !== false ? 'C' : 'B', 'Pelaksanaan Katalog Elektronik')}${ol(lines(gv(l, 'pel')).map((t) => esc(t).replace('https://katalog.inaproc.id/', '<a style="color:#0645ad">https://katalog.inaproc.id/</a>')))}
-    ${H(l.dataPaket !== false ? 'D' : 'C', 'Hasil Pemilihan')}${pesTable(x.pes, 0)}
-    <p>Berdasarkan hasil evaluasi dan pembuktian kualifikasi, Pokja Pemilihan menetapkan pemenang Mini Kompetisi yaitu <b>${wtxt}</b> sebagaimana dituangkan dalam Berita Acara Hasil Evaluasi Mini Kompetisi Nomor ${esc(x.baNo)} tanggal ${tgl(x.baTgl)}.</p>
+    ${H(l.dataPaket !== false ? 'D' : 'C', 'Hasil Pemilihan')}${x.gagal ? pesTableGagal(x.pes) : pesTable(x.pes, 0)}
+    ${x.gagal ? `<p>Dengan tidak terdapatnya calon pemenang yang memenuhi persyaratan, Mini Kompetisi dinyatakan <b>GAGAL</b>, sebagaimana dituangkan dalam Berita Acara Hasil Evaluasi Mini Kompetisi Nomor ${esc(x.baNo)} tanggal ${tgl(x.baTgl)}.</p>` : `<p>Berdasarkan hasil evaluasi dan pembuktian kualifikasi, Pokja Pemilihan menetapkan pemenang Mini Kompetisi yaitu <b>${wtxt}</b> sebagaimana dituangkan dalam Berita Acara Hasil Evaluasi Mini Kompetisi Nomor ${esc(x.baNo)} tanggal ${tgl(x.baTgl)}.</p>`}
     ${H(l.dataPaket !== false ? 'E' : 'D', 'Tindak Lanjut')}${ol(lines(gv(l, 'tindak')).map(esc))}
     ${l.xj ? `${H(l.dataPaket !== false ? 'F' : 'E', esc(l.xj))}${ol(lines(l.xi).map(esc))}` : ''}
     <p>${esc(gv(l, 'penutup'))}</p>
@@ -455,7 +466,7 @@ const angPanel = () => `<div class=angs>${L.angs.map((a, i) => { const p = D.pok
 <input id=angq list=angdl placeholder="Tambah anggota: ketik nama atau NIP…"><datalist id=angdl>${D.pokja.filter((p) => !L.angs.some((a) => a.id === p.id)).map((p) => `<option value="${esc(p.nama)}">${esc(p.nip || '')}</option>`).join('')}</datalist>
 <select data-copy style="margin-top:6px"><option value="">Salin susunan dari paket lain…</option>${otherAng().map((s) => `<option value="${s.id}">${esc((paketOf(s) || {}).nama || '')} · ${s.angs.length} anggota</option>`).join('')}</select><p><a data-go=pokja>Kelola Daftar Pokja</a></p>`;
 const pesEd = (path, wp) => { const pes = getP(L, path) || [], win = getP(L, wp); return `<div class=pes>${pes.map((x, i) => `<div class=pr><div class=r1><span class=n>${i + 1}</span><input data-p="${path}.${i}.nama" value="${esc(x.nama)}" placeholder="Nama peserta">${winnerOf(pes, win) === x ? '<span class="bd m">Pemenang</span>' : ''}<button class=ib data-act="pup:${path}|${i}" ${i ? '' : 'disabled'}>↑</button><button class=ib data-act="pdn:${path}|${i}" ${i < pes.length - 1 ? '' : 'disabled'}>↓</button><button class=ib data-act="prm:${path}|${i}">×</button></div><div class=g2><input data-p="${path}.${i}.nilai" value="${esc(x.nilai || '')}" placeholder="Nilai penawaran (angka)"><select data-p="${path}.${i}.st">${STP.map((s) => `<option ${s === x.st ? 'selected' : ''}>${s}</option>`).join('')}</select></div><input data-p="${path}.${i}.ket" value="${esc(x.ket)}" placeholder="Keterangan" style="margin-top:4px"><small class=muted data-hint="${path}.${i}"></small></div>`).join('')}</div>
-<div class=r3><button class="btn s" data-act="padd:${path}">+ Peserta</button><span class=muted>Pemenang</span><select data-p="${wp}"><option value="">Otomatis (teratas Memenuhi)</option>${pes.map((x, i) => `<option value="${i}" ${String(win) === String(i) ? 'selected' : ''}>${i + 1}. ${esc(x.nama)}</option>`).join('')}</select></div>`; };
+<div class=r3><button class="btn s" data-act="padd:${path}">+ Peserta</button><span class=muted>Pemenang</span><select data-p="${wp}"><option value="">Otomatis (teratas Memenuhi)</option><option value="gagal" ${win === 'gagal' ? 'selected' : ''}>Tidak ada pemenang (GAGAL)</option>${pes.map((x, i) => `<option value="${i}" ${String(win) === String(i) ? 'selected' : ''}>${i + 1}. ${esc(x.nama)}</option>`).join('')}</select></div>`; };
 let paketSec = () => `<section class=sec><label style="margin-top:0">1 · Paket</label><div class=pkrow><select id=pk>${D.paket.map((p) => `<option value="${p.id}" ${p.id === L.pid ? 'selected' : ''}>${esc(p.nama)}</option>`).join('') || '<option value="">(belum ada paket)</option>'}</select><a data-go=paket>Ubah paket</a></div><p class=muted>Terisi dari paket: nama, surat tugas, satker, pagu, HPS, lokasi, sumber dana.</p><div id=wn>${warnHtml()}</div></section>`;
 function missing() {
   const m = [], t = L.tpl, need = (c, lb, sel) => { if (!c) m.push([lb, sel]); };
@@ -511,7 +522,7 @@ const FB = {
   lap() {
     const x = lapAuto(L), w = x.w;
     return sec(2, 'Jadwal penayangan mini kompetisi', `<div class=g2>${fx('mulai', 'Mulai', { t: 'datetime-local' })}${fx('selesai', 'Selesai', { t: 'datetime-local' })}</div>${chk('ulang', 'Penayangan pertama gagal, lalu ditayangkan ulang')}`)
-      + sec(3, 'Peserta & hasil evaluasi', `<p class=muted><b>${x.pes.length} peserta</b>${w ? ' · pemenang ' + esc(w.nama) : ''}. Otomatis dari BA Hasil Evaluasi; ubah bila perlu.</p><textarea class=paste data-paste="pes" placeholder="Tempel papan peringkat (Ctrl+V)"></textarea>${pesEd('pes', 'win')}`)
+      + sec(3, 'Peserta & hasil evaluasi', `<p class=muted><b>${x.pes.length} peserta</b>${w ? ' · pemenang ' + esc(w.nama) : ''}. Otomatis dari BA Hasil Evaluasi; ubah bila perlu.</p><textarea class=paste data-paste="pes" placeholder="Tempel papan peringkat (Ctrl+V)"></textarea>${pesEd('pes', 'win')}${x.gagal ? `<div class=zb style="margin-top:8px"><b>Mini kompetisi GAGAL</b> — tidak ada calon pemenang. Laporan otomatis memuat pernyataan GAGAL (poin D), tindak lanjut gagal (poin E), dan hanya melampirkan BA Hasil Evaluasi.</div>${chk('klOn', 'Dilakukan Klarifikasi Lapang/Teknis (ditambahkan pada poin C)')}${L.klOn ? `<div class=g2><div class=fld><label>Jenis klarifikasi</label><select data-k=klJenis>${[['lapang_teknis', 'Klarifikasi Lapang dan Teknis'], ['lapang', 'Klarifikasi Lapang'], ['teknis', 'Klarifikasi Teknis']].map(([v, t]) => `<option value=${v} ${(L.klJenis || 'lapang_teknis') === v ? 'selected' : ''}>${t}</option>`).join('')}</select></div>${fx('klTgl', 'Tanggal klarifikasi', { t: 'date' })}</div><div class=g2><div class=fld><label>Cara pelaksanaan</label><select data-k=klCara>${['Daring', 'Luring'].map((v) => `<option ${(L.klCara || 'Daring') === v ? 'selected' : ''}>${v}</option>`).join('')}</select></div>${(L.klCara || 'Daring') === 'Luring' ? fx('klTempat', 'Lokasi klarifikasi', { ph: 'mis. gudang penyedia di Kabupaten …' }) : '<div></div>'}</div>${fx('klKepada', 'Dilaksanakan terhadap', { ph: 'mis. PT … (peringkat ke-1)' })}${fx('klHasil', 'Hasil klarifikasi (opsional)', { area: 1, ph: 'mis. barang tidak sesuai spesifikasi teknis' })}` : ''}` : ''}`)
       + sec(4, 'Nomor & tanggal', `${numBox('Tanggal laporan')}<div class=zb><b>Mengutip otomatis:</b> BA No. ${esc(x.baNo)}, ${tgl(x.baTgl)} · pembuktian ${tgl(x.tb2)}${x.ub ? ' · BA perubahan No. ' + esc(nomor(x.ub)) : ''}. Ubah di “Lainnya”.</div>`)
       + more('Lainnya — rujukan BA, teks laporan, perihal, tembusan, anggota Pokja', `<div class=g3>${fx('baNo', 'Nomor BA (timpa)', { ph: x.baNo })}${fx('baTgl', 'Tanggal BA (timpa)', { t: 'date' })}${fx('tglBukti', 'Tanggal pembuktian (timpa)', { t: 'date' })}</div>${ovf('dasar', 'A. Dasar pelaksanaan', 4)}${ovf('pel', 'Pelaksanaan pemilihan', 5)}<div class=g2>${fx('xj', 'Bagian tambahan — judul (opsional)')}${fx('xi', 'Bagian tambahan — isi (satu butir per baris)', { area: 1 })}</div>${ovf('tindak', 'Tindak lanjut (satu butir per baris)', 4)}${fx('docsLap', 'Dokumen yang disampaikan (satu per baris, kosong = otomatis)', { area: 1 })}${ovf('penutup', 'Paragraf penutup', 3)}${chk('dataPaket', 'Tampilkan tabel “Data Paket” di laporan', true)}${ovf('hal', 'Perihal')}${ovf('tembusan', 'Tembusan (satu per baris)', 3)}<label>Anggota Pokja</label><div class=g2>${fx('lap1', 'Baris 1 di atas tabel TTD', { val: S().lap1 })}${fx('lap2', 'Baris 2', { val: S().lap2 })}</div>${angPanel()}<div class=g2>${fx('lamp', 'Lampiran', { val: '1 (satu) bendel' })}${fx('kota', 'Kota')}</div>${kertasBln()}`);
   },
@@ -553,7 +564,7 @@ function wire() {
     else if (d.copy !== undefined) { if (!x.value) return; L.angs = clone(D.surat.find((y) => y.id === x.value).angs); rr(); return; }
     else return;
     if (d.p && /\.(st|win)$|^win$/.test(d.p) && e.type === 'change') { rr(); return; }
-    if (e.type === 'change' && (d.k === 'konsol' || d.k === 'scan' || d.k === 'nipUd' || d.k === 'ttd' || d.k === 'akun' || d.k === 'jenisMK' || d.p === 'win')) { rr(); return; }
+    if (e.type === 'change' && (d.k === 'konsol' || d.k === 'scan' || d.k === 'nipUd' || d.k === 'ttd' || d.k === 'akun' || d.k === 'jenisMK' || d.k === 'klOn' || d.k === 'klCara' || d.p === 'win')) { rr(); return; }
     after();
   };
   f.onpaste = (e) => { const x = e.target; if (!x.dataset.paste) return; e.preventDefault(); const rows = parsePaste(e.clipboardData.getData('text')); if (rows.length) { setP(L, x.dataset.paste, rows); rr(); } };
