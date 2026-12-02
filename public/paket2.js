@@ -184,11 +184,27 @@ ${saved ? `<div class=bt><select data-pkmove><option value="">Pindahkan surat in
 
   // tombol Hapus: formulir surat, Beranda, dan riwayat paket
   const trashCurrent = () => (isSaved(L) ? trash(L.id) : discardDraft());
+  // bagian "Lainnya" tetap terbuka saat isian diubah (form dirender ulang)
+  const OPEN = new Set(), dKey = (d) => ((d.querySelector('summary') || {}).textContent || '').trim().slice(0, 40);
+  document.addEventListener('toggle', (e) => { const d = e.target; if (d && d.tagName === 'DETAILS' && d.closest && d.closest('#fm')) { if (d.open) OPEN.add(dKey(d)); else OPEN.delete(dKey(d)); } }, true);
+
+  const pageSet = () => `<section class=sec id=pgset><label>Penyesuaian halaman</label><div class=g2>
+<div class=fld><label>Kalimat penutup (“Demikian …”)</label><select data-k=penPos><option value="" ${!L.penPos ? 'selected' : ''}>Otomatis: ikut tanda tangan ke halaman 2</option><option value=tetap ${L.penPos === 'tetap' ? 'selected' : ''}>Tetap di halaman sebelumnya</option><option value=baru ${L.penPos === 'baru' ? 'selected' : ''}>Selalu pindah ke halaman baru bersama tanda tangan</option></select></div>
+<div class=fld><label>Ukuran isi</label><select data-k=fit><option value="" ${!L.fit ? 'selected' : ''}>Normal (mengalir ke halaman berikutnya)</option><option value=1 ${L.fit ? 'selected' : ''}>Muat 1 halaman (diperkecil otomatis)</option></select></div></div>
+<p class=muted id=fitnote style="margin:4px 0 0;font-size:11.5px">${L.fit ? 'Seluruh isi diperkecil agar muat 1 halaman; teks dan susunan tidak diubah.' : 'Penutup yang terpisah dari tanda tangan otomatis dipindah ke halaman yang sama dengan tanda tangan.'} Berlaku untuk pratinjau dan PDF.</p></section>`;
+
   const _form = form;
   form = function () {
     _form.apply(this, arguments);
-    const bar = document.querySelector('#fm .bar'); if (!bar || bar.querySelector('#trb')) return;
-    const b = document.createElement('button'); b.className = 'btn'; b.id = 'trb'; b.style.cssText = 'color:#b42318;margin-left:auto'; b.textContent = '🗑 Hapus'; b.title = 'Pindahkan surat ini ke Sampah'; b.onclick = trashCurrent; bar.append(b);
+    document.querySelectorAll('#fm details.more').forEach((d) => { if (OPEN.has(dKey(d))) d.open = true; });
+    const bar = document.querySelector('#fm .bar'); if (!bar) return;
+    if (!document.getElementById('pgset')) bar.insertAdjacentHTML('beforebegin', pageSet());
+    if (!bar.querySelector('#trb')) { const b = document.createElement('button'); b.className = 'btn'; b.id = 'trb'; b.style.cssText = 'color:#b42318;margin-left:auto'; b.textContent = '🗑 Hapus'; b.title = 'Pindahkan surat ini ke Sampah'; b.onclick = trashCurrent; bar.append(b); }
+  };
+  const _prev = prev;
+  prev = function () {
+    _prev.apply(this, arguments);
+    const c = document.getElementById('pgc'); if (c && L && L.fit && window.FIT_SCALE < 1) c.textContent += ` · diperkecil ${Math.round(window.FIT_SCALE * 100)}%`;
   };
   const addTrash = () => document.querySelectorAll('#main a[data-o]').forEach((a) => {
     const box = a.parentElement; if (!box || box.querySelector('[data-trash]')) return;

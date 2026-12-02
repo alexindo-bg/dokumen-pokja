@@ -90,8 +90,22 @@ export default async function handler(req, res) {
       const r = await db.execute({ sql: `DELETE FROM nomor WHERE y=? AND ${FREE}`, args: [y] });
       return send(res, 200, { removed: r.rowsAffected || 0 });
     }
+    if (req.method === 'DELETE' && (q.range || b.range)) {
+      // Hapus rentang nomor yang sudah ditambahkan; nomor yang sudah terpakai surat tidak ikut terhapus
+      if (!isAdmin) return send(res, 403, { error: 'Hanya admin yang dapat menghapus nomor dari register.' });
+      let list; try { list = parseRange(q.range || b.range); } catch (e) { return send(res, 400, { error: e.message }); }
+      const rs = await db.batch(list.map((no) => ({ sql: `DELETE FROM nomor WHERE y=? AND no=? AND ${FREE}`, args: [y, no] })));
+      const removed = rs.reduce((n, r) => n + (r.rowsAffected || 0), 0);
+      return send(res, 200, { removed, skipped: list.length - removed, total: list.length });
+    }
     if (req.method === 'DELETE') {
       const no = Number(q.no || b.no);
+      // own=1: surat melepas nomornya sendiri (nomor yang dibuat otomatis). Selain itu hanya admin, dan hanya nomor yang belum terpakai.
+      if (!q.own && !b.own) {
+        if (!isAdmin) return send(res, 403, { error: 'Hanya admin yang dapat menghapus nomor dari register.' });
+        const r = await db.execute({ sql: `DELETE FROM nomor WHERE y=? AND no=? AND ${FREE}`, args: [y, no] });
+        return r.rowsAffected ? send(res, 200, { ok: 1 }) : send(res, 409, { error: 'Nomor sudah terpakai surat, tidak bisa dihapus.' });
+      }
       await db.execute({ sql: 'DELETE FROM nomor WHERE y=? AND no=?', args: [y, no] });
       return send(res, 200, { ok: 1 });
     }

@@ -45,7 +45,7 @@
   async function release(y, lid, keep) {
     for (const r of (REG[y]?.rows || []).filter((r) => r.lid === lid && r.no !== keep)) {
       try {
-        if (MADE.has(y + ':' + r.no)) { MADE.delete(y + ':' + r.no); await api('nomor?y=' + y + '&no=' + r.no, 'DELETE'); }
+        if (MADE.has(y + ':' + r.no)) { MADE.delete(y + ':' + r.no); await api('nomor?y=' + y + '&no=' + r.no + '&own=1', 'DELETE'); }
         else await api('nomor', 'PUT', { y, no: r.no, lid: '', perihal: '', paket: '', tpl: '' });
       } catch { /* abaikan */ }
     }
@@ -57,22 +57,20 @@
     let y = Number(String(forLetter?.tgl || today()).slice(0, 4));
     const m = modal(`<div class=rg><h2>Register nomor surat ${y}</h2><p class=rgs id=rgi>Memuat…</p><div class=rgb id=rgb></div><div id=rgt></div></div>`);
     m.querySelector('.mbox').classList.add('rg');
-    let fPic = '', fQ = '', rows = [], showGap = false;
+    let fPic = '', fQ = '', rows = [];
     const draw = () => {
       const mx = Math.max(0, ...rows.map((r) => r.no)), byNo = new Map(rows.map((r) => [r.no, r]));
-      const mn = Math.min(mx, ...rows.map((r) => r.no)), show = [];
-      if (showGap) { for (let n = mn; n <= mx; n++) show.push(byNo.get(n) || { y, no: n, gap: 1 }); } else show.push(...rows.slice().sort((a, b) => a.no - b.no));
+      const show = rows.slice().sort((a, b) => a.no - b.no);
       const ok = (r) => (!fPic || (r.pic || 'Kosong') === fPic) && (!fQ || [r.perihal, r.paket, r.by, r.no].join(' ').toLowerCase().includes(fQ));
       const fr = rows.filter(isFree).map((r) => r.no).sort((a, b) => a - b), used = rows.length - fr.length;
       $('#rgi', m).innerHTML = `${used} nomor terpakai · <b>${fr.length} nomor siap pakai</b>${fr.length ? ' (' + E(toRanges(fr)) + ')' : ''} · berikutnya <b>${fr.length ? fr[0] : mx + 1}</b>. Nomor dipesan di server sehingga tidak bisa ganda.`;
       const pics = picList();
       $('#rgt', m).innerHTML = `<table class=rgt><tr><th>TANGGAL</th><th>PIC</th><th>NOMOR</th><th>PERIHAL</th><th>PAKET</th><th>FORMAT</th><th></th></tr>${show.filter(ok).reverse().map((r) => {
-        if (r.gap) return `<tr class=kos><td colspan=2></td><td class=no>${r.no}</td><td colspan=3 class=rgs>Belum ada di register — nomor terlewati</td><td class=bt>${forLetter ? `<a class=pk data-take=${r.no}>Pakai</a>` : ''}${U.admin ? `<a data-claim=${r.no}>Pesan</a>` : ''}</td></tr>`;
         const mine = forLetter && r.lid === forLetter.id, used = r.lid || r.perihal, kos = !used && !r.paket;
-        return `<tr class="${mine ? 'mine' : kos ? 'kos' : ''}" data-no=${r.no}><td><input type=date data-f=tgl value="${E(r.tgl)}"></td><td><select data-f=pic>${['', ...pics].map((p) => `<option ${p === (r.pic || '') ? 'selected' : ''}>${E(p)}</option>`).join('')}${r.pic && !pics.includes(r.pic) ? `<option selected>${E(r.pic)}</option>` : ''}</select></td><td class=no>${r.no}</td><td><select data-f=perihal><option value=""></option>${PERIHAL.map((p) => `<option ${p === r.perihal ? 'selected' : ''}>${E(p)}</option>`).join('')}${r.perihal && !PERIHAL.includes(r.perihal) ? `<option selected>${E(r.perihal)}</option>` : ''}</select></td><td><input data-f=paket list=rgpk value="${E(r.paket)}"></td><td class=fm>${E(fmt(r))}${r.by ? `<br>${E(r.by)}` : ''}</td><td class=bt>${forLetter && (!r.lid || mine) ? `<a class=pk data-take=${r.no}>${mine ? 'Dipakai' : 'Pakai'}</a>` : ''}${kos ? `<a data-del=${r.no} title="Hapus dari register">✕</a>` : ''}</td></tr>`;
+        return `<tr class="${mine ? 'mine' : kos ? 'kos' : ''}" data-no=${r.no}><td><input type=date data-f=tgl value="${E(r.tgl)}"></td><td><select data-f=pic>${['', ...pics].map((p) => `<option ${p === (r.pic || '') ? 'selected' : ''}>${E(p)}</option>`).join('')}${r.pic && !pics.includes(r.pic) ? `<option selected>${E(r.pic)}</option>` : ''}</select></td><td class=no>${r.no}</td><td><select data-f=perihal><option value=""></option>${PERIHAL.map((p) => `<option ${p === r.perihal ? 'selected' : ''}>${E(p)}</option>`).join('')}${r.perihal && !PERIHAL.includes(r.perihal) ? `<option selected>${E(r.perihal)}</option>` : ''}</select></td><td><input data-f=paket list=rgpk value="${E(r.paket)}"></td><td class=fm>${E(fmt(r))}${r.by ? `<br>${E(r.by)}` : ''}</td><td class=bt>${forLetter && (!r.lid || mine) ? `<a class=pk data-take=${r.no}>${mine ? 'Dipakai' : 'Pakai'}</a>` : ''}${kos && U.admin ? `<a data-del=${r.no} title="Hapus nomor ini dari register">✕</a>` : ''}</td></tr>`;
       }).join('')}</table><datalist id=rgpk>${D.paket.map((p) => `<option value="${E(p.nama)}">`).join('')}</datalist>`;
     };
-    $('#rgb', m).innerHTML = `${U.admin ? `<label class=ck2 title="Tanggal surat untuk nomor yang ditambahkan (bisa tanggal yang sudah lewat)">Tanggal <input type=date id=rgd value="${today()}" style="width:auto;margin:0"></label><input id=rgr placeholder="Rentang, mis. 4890-4898" style="min-width:170px"><select id=rgpic title="Untuk siapa rentang ini (opsional)"><option value="">PIC: siapa saja</option>${picList().filter((p) => p !== 'Kosong').map((p) => `<option>${E(p)}</option>`).join('')}</select><button class="btn p" id=rga>+ Tambah rentang</button>` : ''}${forLetter || U.admin ? `<button class=btn id=rgn>${forLetter ? 'Pakai nomor berikutnya' : '+ 1 nomor berikutnya'}</button>` : ''}${U.admin ? `<button class=btn id=rgz title="Hapus semua nomor yang belum terpakai, sisakan yang sudah terpakai">↺ Reset (sisakan yang terpakai)</button><label class=ck2><input type=checkbox id=rgg>Tampilkan nomor terlewati</label>` : '<span class=rgs>Rentang nomor ditambahkan oleh admin; pilih nomor siap pakai di tabel (tombol Pakai).</span>'}<select id=rgy title="Tahun register">${[0, 1, 2, 3].map((k) => new Date().getFullYear() + 1 - k).map((v) => `<option ${v === y ? 'selected' : ''}>${v}</option>`).join('')}${[new Date().getFullYear() + 1, new Date().getFullYear(), new Date().getFullYear() - 1, new Date().getFullYear() - 2].includes(y) ? '' : `<option selected>${y}</option>`}</select><select id=rgp><option value="">Semua PIC</option>${picList().map((p) => `<option>${E(p)}</option>`).join('')}</select><input id=rgq placeholder="Cari perihal / paket…"><button class=btn id=rgx>⇩ Excel</button>`;
+    $('#rgb', m).innerHTML = `${U.admin ? `<label class=ck2 title="Tanggal surat untuk nomor yang ditambahkan (bisa tanggal yang sudah lewat)">Tanggal <input type=date id=rgd value="${today()}" style="width:auto;margin:0"></label><input id=rgr placeholder="Rentang, mis. 4890-4898" style="min-width:170px"><select id=rgpic title="Untuk siapa rentang ini (opsional)"><option value="">PIC: siapa saja</option>${picList().filter((p) => p !== 'Kosong').map((p) => `<option>${E(p)}</option>`).join('')}</select><button class="btn p" id=rga>+ Tambah rentang</button><button class=btn id=rgx title="Hapus nomor kosong pada rentang yang diketik (yang sudah terpakai tidak dihapus)" style="color:#b42318">− Hapus rentang</button>` : ''}${forLetter || U.admin ? `<button class=btn id=rgn>${forLetter ? 'Pakai nomor berikutnya' : '+ 1 nomor berikutnya'}</button>` : ''}${U.admin ? `<button class=btn id=rgz title="Hapus semua nomor yang belum terpakai, sisakan yang sudah terpakai">↺ Reset (sisakan yang terpakai)</button>` : '<span class=rgs>Rentang nomor ditambahkan oleh admin; pilih nomor siap pakai di tabel (tombol Pakai).</span>'}<select id=rgy title="Tahun register">${[0, 1, 2, 3].map((k) => new Date().getFullYear() + 1 - k).map((v) => `<option ${v === y ? 'selected' : ''}>${v}</option>`).join('')}${[new Date().getFullYear() + 1, new Date().getFullYear(), new Date().getFullYear() - 1, new Date().getFullYear() - 2].includes(y) ? '' : `<option selected>${y}</option>`}</select><select id=rgp><option value="">Semua PIC</option>${picList().map((p) => `<option>${E(p)}</option>`).join('')}</select><input id=rgq placeholder="Cari perihal / paket…"><button class=btn id=rgx>⇩ Excel</button>`;
     const refresh = async (force) => { try { rows = await regLoad(y, force); draw(); } catch (e) { $('#rgi', m).textContent = 'Gagal memuat register: ' + e.message; } };
     try { rows = await regLoad(y, true); const n = await backfill(y); if (n) rows = await regLoad(y, true); draw(); } catch (e) { $('#rgi', m).textContent = 'Gagal memuat register: ' + e.message; return; }
     const pic0 = () => { const f = (U.name || '').split(/\s+/)[0]; return picList().find((p) => f && p.toLowerCase() === f.toLowerCase()) || ''; };
@@ -95,6 +93,12 @@
       try { const dt = $('#rgd', m).value || today(), yy = Number(dt.slice(0, 4)); const r = await api('nomor', 'POST', { y: yy, range: t, pic: $('#rgpic', m).value, tgl: dt }); $('#rgr', m).value = ''; if (yy !== y) { y = yy; $('h2', m).textContent = 'Register nomor surat ' + y; $('#rgy', m).value = y; } toast2 && toast2(`Ditambahkan ${r.added} nomor (${r.from}–${r.to})${r.skipped ? ', ' + r.skipped + ' sudah ada dan dilewati' : ''}`); } catch (e) { alert(e.message); }
       refresh(true);
     };
+    if (U.admin) $('#rgx', m).onclick = async () => {
+      const t = $('#rgr', m).value.trim(); if (!t) { $('#rgr', m).focus(); alert('Ketik rentang nomor yang akan dihapus, mis. 4890-4898'); return; }
+      if (!confirm(`Hapus nomor ${t} dari register ${y}? Nomor yang sudah terpakai surat tidak ikut terhapus.`)) return;
+      try { const r = await api('nomor?y=' + y + '&range=' + encodeURIComponent(t), 'DELETE'); $('#rgr', m).value = ''; toast2 && toast2(`${r.removed} nomor dihapus${r.skipped ? `, ${r.skipped} dilewati (sudah terpakai / tidak ada)` : ''}`); } catch (e) { alert(e.message); }
+      refresh(true);
+    };
     if (U.admin) $('#rgr', m).onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); $('#rga', m).click(); } };
     if (U.admin) $('#rgz', m).onclick = async () => {
       const n = rows.filter(isFree).length;
@@ -103,7 +107,6 @@
       try { const r = await api('nomor?y=' + y + '&free=1', 'DELETE'); toast2 && toast2(`${r.removed} nomor kosong dihapus`); } catch (e) { alert(e.message); }
       refresh(true);
     };
-    if (U.admin) $('#rgg', m).onchange = (e) => { showGap = e.target.checked; draw(); };
     $('#rgy', m).onchange = async (e) => { y = +e.target.value; $('h2', m).textContent = 'Register nomor surat ' + y; await refresh(true); };
     $('#rgp', m).onchange = (e) => { fPic = e.target.value; draw(); };
     $('#rgq', m).oninput = (e) => { fQ = e.target.value.toLowerCase(); draw(); };
@@ -154,7 +157,7 @@
     } catch (er) { Object.assign(L, old); alert(er.message); REG[y] = null; await regLoad(y, true).catch(() => {}); fillSel(); const n = $('#nmtxt'); if (n) n.innerHTML = numInfo(); const i = document.querySelector('[data-k=no]'); if (i) i.value = L.no ?? ''; }
   });
   numBox = function () {
-    return _nb.apply(this, arguments) + `<div class=fld style="margin-top:6px"><label>Pilih nomor kosong dari register (dengan tanggalnya)</label><select data-rgsel><option value="">Memuat nomor…</option></select></div><div class=qk style="margin-top:6px"><a data-rgo="pick">☰ Pilih dari register nomor</a><a data-rgo="next">＋ Pakai nomor berikutnya</a><a data-rgo="all">Lihat register</a></div>${U.admin ? `<div class=qk style="margin-top:4px"><input type=date id=rgdf value="${L && L.tgl ? L.tgl : today()}" title="Tanggal nomor yang ditambahkan (boleh yang sudah lewat)" style="width:auto;margin:0"><input id=rgrf placeholder="Rentang, mis. 4890-4898" style="flex:1;min-width:140px;margin:0"><a data-rgo="range">+ Tambah</a><a data-rgo="reset" title="Hapus nomor yang belum terpakai">↺ Reset</a></div>` : ''}`;
+    return _nb.apply(this, arguments) + `<div class=fld style="margin-top:6px"><label>Pilih nomor kosong dari register (dengan tanggalnya)</label><select data-rgsel><option value="">Memuat nomor…</option></select></div><div class=qk style="margin-top:6px"><a data-rgo="pick">☰ Pilih dari register nomor</a><a data-rgo="next">＋ Pakai nomor berikutnya</a><a data-rgo="all">Lihat register</a></div>${U.admin ? `<div class=qk style="margin-top:4px"><input type=date id=rgdf value="${L && L.tgl ? L.tgl : today()}" title="Tanggal nomor yang ditambahkan (boleh yang sudah lewat)" style="width:auto;margin:0"><input id=rgrf placeholder="Rentang, mis. 4890-4898" style="flex:1;min-width:140px;margin:0"><a data-rgo="range">+ Tambah</a><a data-rgo="rmrange" style="color:#b42318">− Hapus</a><a data-rgo="reset" title="Hapus nomor yang belum terpakai">↺ Reset</a></div>` : ''}`;
   };
   document.addEventListener('click', async (e) => {
     const a = e.target.closest && e.target.closest('[data-rgo]'); if (!a || !L) return;
@@ -166,6 +169,11 @@
       const inp = document.querySelector('#rgrf'), t = inp && inp.value.trim(); if (!t) { inp && inp.focus(); return; }
       const dt = (document.querySelector('#rgdf') || {}).value || today(), y = Number(dt.slice(0, 4));
       try { const r = await api('nomor', 'POST', { y, range: t, pic: '', tgl: dt }); await regLoad(y, true); await regLoad(Number(yr(L)), true); inp.value = ''; const n = $('#nmtxt'); if (n) n.innerHTML = numInfo(); fillSel(); toast2 && toast2(`Ditambahkan ${r.added} nomor (${r.from}–${r.to})${r.skipped ? ', ' + r.skipped + ' sudah ada' : ''}`); } catch (er) { alert(er.message); }
+    } else if (a.dataset.rgo === 'rmrange') {
+      const inp = document.querySelector('#rgrf'), t = inp && inp.value.trim(); if (!t) { inp && inp.focus(); return; }
+      const y = Number(((document.querySelector('#rgdf') || {}).value || today()).slice(0, 4));
+      if (!confirm(`Hapus nomor ${t} dari register ${y}? Nomor yang sudah terpakai tidak ikut terhapus.`)) return;
+      try { const r = await api('nomor?y=' + y + '&range=' + encodeURIComponent(t), 'DELETE'); await regLoad(y, true); await regLoad(Number(yr(L)), true); inp.value = ''; const n = $('#nmtxt'); if (n) n.innerHTML = numInfo(); fillSel(); toast2 && toast2(`${r.removed} nomor dihapus${r.skipped ? `, ${r.skipped} dilewati` : ''}`); } catch (er) { alert(er.message); }
     } else if (a.dataset.rgo === 'reset') {
       const y = Number(String(L.tgl || today()).slice(0, 4));
       try { await regLoad(y, true); const n = freeNos(y).length; if (!n) { toast2 && toast2('Tidak ada nomor siap pakai yang perlu dihapus'); return; } if (!confirm(`Reset register ${y}: hapus ${n} nomor yang belum terpakai, sisakan yang sudah terpakai?`)) return; const r = await api('nomor?y=' + y + '&free=1', 'DELETE'); await regLoad(y, true); const el = $('#nmtxt'); if (el) el.innerHTML = numInfo(); toast2 && toast2(r.removed + ' nomor kosong dihapus'); } catch (er) { alert(er.message); }
@@ -214,7 +222,7 @@
   // Dipakai menu Sampah: lepas nomor surat yang dihapus (kembali jadi nomor siap pakai) / ambil lagi saat dipulihkan
   window.regFree = async (l) => {
     clearTimeout(claimT); const y = Number(yr(l));
-    try { const rows = await regLoad(y, true); for (const r of rows.filter((r) => r.lid === l.id)) { if (MADE.has(y + ':' + r.no)) { MADE.delete(y + ':' + r.no); await api('nomor?y=' + y + '&no=' + r.no, 'DELETE'); } else await api('nomor', 'PUT', { y, no: r.no, lid: '', perihal: '', paket: '', tpl: '' }); } REG[y] = null; } catch { /* abaikan */ }
+    try { const rows = await regLoad(y, true); for (const r of rows.filter((r) => r.lid === l.id)) { if (MADE.has(y + ':' + r.no)) { MADE.delete(y + ':' + r.no); await api('nomor?y=' + y + '&no=' + r.no + '&own=1', 'DELETE'); } else await api('nomor', 'PUT', { y, no: r.no, lid: '', perihal: '', paket: '', tpl: '' }); } REG[y] = null; } catch { /* abaikan */ }
   };
   window.regTake = async (l) => {
     const y = Number(yr(l)), no = +l.no; if (!no) return true;

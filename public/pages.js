@@ -10,7 +10,7 @@ const PGM = { t: 20, r: 20, b: 20, l: 25 }; // margin halaman (mm)
 const PNO = { eval: 'n', ubah: 'n', batal: 'n', nego: 'n', bareviu: 'n', bakla: 'n', dmk: 'n2', lap: 'h2' }; // nomor halaman: n = semua, n2/h2 = mulai halaman 2
 const mmPx = (mm) => (mm * 96) / 25.4;
 
-function paginate(html, wMm, hMm) {
+function paginate(html, wMm, hMm, opt = {}) {
   const host = document.createElement('div');
   host.className = 'sheet pgm';
   host.style.width = wMm + 'mm';
@@ -22,7 +22,8 @@ function paginate(html, wMm, hMm) {
     const src = document.createElement('div'); src.innerHTML = html;
     const queue = [...src.childNodes].filter((n) => n.nodeType === 1 || (n.nodeType === 3 && n.textContent.trim()));
     const over = () => { const l = pg.lastElementChild; return !!l && l.getBoundingClientRect().bottom - pg.getBoundingClientRect().top > limit + 0.5; };
-    const isKn = (e) => e.classList.contains('kn') || e.classList.contains('kop') || e.tagName === 'H4' || e.style.breakAfter === 'avoid' || (e.tagName === 'P' && /:\s*$/.test(e.textContent));
+    const isPen = (e) => e.tagName === 'P' && /^\s*Demikian/i.test(e.textContent); // kalimat penutup
+    const isKn = (e) => (opt.pen !== 'tetap' && isPen(e)) || e.classList.contains('kn') || e.classList.contains('kop') || e.tagName === 'H4' || e.style.breakAfter === 'avoid' || (e.tagName === 'P' && /:\s*$/.test(e.textContent));
     /* tutup halaman; judul/pengantar di dasar halaman ikut pindah ke halaman berikutnya. Mengembalikan jumlah elemen yang dipindah (di depan antrean). */
     const push = () => {
       const carry = [];
@@ -64,6 +65,7 @@ function paginate(html, wMm, hMm) {
       const c = queue.shift();
       if (c.nodeType === 3) { const p = document.createElement('p'); p.textContent = c.textContent; queue.unshift(p); continue; }
       if (c.classList.contains('pgb')) { if (pg.children.length) push(); continue; }
+      if (opt.pen === 'baru' && isPen(c) && pg.children.length) push(); // penutup + tanda tangan selalu mulai di halaman baru
       place(c);
       if (!over()) continue;
       pg.removeChild(c); // tidak muat di sisa halaman
@@ -80,13 +82,32 @@ function paginate(html, wMm, hMm) {
   return out;
 }
 
+/* Muat 1 halaman: seluruh isi diperkecil secukupnya (teks tidak diubah). Isi dilebarkan 1/skala agar baris tetap memenuhi lebar halaman. */
+function fitOne(html, wMm, hMm) {
+  const host = document.createElement('div'); host.className = 'sheet pgm'; host.style.width = wMm + 'mm';
+  const box = document.createElement('div'); box.className = 'pgc'; host.appendChild(box); document.body.appendChild(host);
+  const limit = mmPx(hMm); html = html.replace(/<div class="?pgb"?><\/div>/g, '');
+  const hgt = (z) => { box.style.width = wMm / z + 'mm'; return box.offsetHeight * z; };
+  try {
+    box.innerHTML = html;
+    if (hgt(1) <= limit) return { html, scale: 1 };
+    let hi = 1, lo = 0.4, sc = 0.4;
+    for (let i = 0; i < 10; i++) { const mid = (hi + lo) / 2; if (hgt(mid) <= limit) { sc = mid; lo = mid; } else hi = mid; }
+    sc = Math.max(0.4, Math.floor(sc * 100 - 1) / 100); // sisakan sedikit ruang
+    return { html: `<div class=fitbox style="height:${hMm}mm;overflow:hidden"><div style="width:${(100 / sc).toFixed(3)}%;transform:scale(${sc});transform-origin:0 0">${html}</div></div>`, scale: sc };
+  } finally { host.remove(); }
+}
+
 /* nomor halaman di pojok kanan bawah */
 const pnoHtml = (tpl, i) => { const m = PNO[tpl]; if (!m || (m.endsWith('2') && i === 0)) return ''; return `<div class=pno>${m === 'h2' ? 'Hal. ' : ''}${i + 1}</div>`; };
 
 /* isi #sh dengan halaman-halaman; kembalikan jumlah halaman */
 function fillPages(sh, l) {
   const k = l.kertas || S().kertas, [pw, ph] = PGZ[k] || PGZ.A4;
-  const pages = paginate(renderLetter(l), pw - PGM.l - PGM.r, ph - PGM.t - PGM.b - 1), n = pages.length;
+  let pages, fitScale = 1; const w = pw - PGM.l - PGM.r, h = ph - PGM.t - PGM.b - 1;
+  if (l.fit) { const r = fitOne(renderLetter(l), w, h); fitScale = r.scale; pages = [r.html]; }
+  else pages = paginate(renderLetter(l), w, h, { pen: l.penPos || '' });
+  window.FIT_SCALE = fitScale; const n = pages.length;
   sh.innerHTML = pages.map((h, i) => `<div class="pgl noprint">Halaman ${i + 1} dari ${n}</div><div class="sheet pg ${l.tpl}" style="--pw:${pw}mm;--ph:${ph}mm">${h}${pnoHtml(l.tpl, i)}</div>`).join('');
   return n;
 }
