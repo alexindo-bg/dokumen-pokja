@@ -133,3 +133,11 @@ select.pgs.r{color:#c62828}select.pgs.g{color:#1b7a3d}select.pgs.a{color:#b26a00
 .msum .sm.g b{color:#1b7a3d}.msum .sm.r b{color:#c62828}
 .dlb{font-size:11.5px;font-weight:600;margin-top:2px;color:#7a84a6}.dlb:empty{display:none}.dlb.a{color:#b26a00}.dlb.r{color:#c62828}
 .mt.pes td.pct.over{color:#c62828;background:#fff1f1}.mt.pes td.pct.over::after{content:' ⚠'}
+
+/* tabel peserta ringkas (2 kolom berdampingan) */
+.sheet table.b.rk{font-size:9pt;table-layout:auto}
+.sheet table.b.rk td,.sheet table.b.rk th{padding:2px 4px;line-height:1.2}
+.sheet table.b.rk th{font-weight:700;text-align:center}
+.sheet table.b.rk .gp{width:8px;padding:0;border-top:0;border-bottom:0;background:#fff}
+.sheet p.catn{font-size:8.5pt;margin:-6pt 0 10pt;text-align:left;line-height:1.25}
+.sheet p.catn span{display:block}
