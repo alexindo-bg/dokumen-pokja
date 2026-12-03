@@ -651,14 +651,25 @@ function ttdUp(file, cb) {
   fr.onload = () => { const im = new Image(); im.onload = () => { const sc = Math.min(1, 500 / im.width), c = document.createElement('canvas'); c.width = im.width * sc; c.height = im.height * sc; c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); cropData(c.toDataURL('image/png')).then(cb); }; im.src = fr.result; };
   fr.readAsDataURL(file);
 }
+let pkEd = null;
 function pPokja(el) {
   el.innerHTML = `<div class=card><h3>Daftar Pokja & TTD</h3><div class=g2><div><label>Nama</label><input id=pn1></div><div><label>NIP</label><input id=pn2></div></div><p><button class="btn p" id=add>Tambah</button> <button class=btn id=crop>Rapikan semua TTD (tengahkan)</button></p>
-  ${D.pokja.map((p) => `<div class=row data-i=${p.id}>${p.ttd ? `<img src="${p.ttd}">` : '<span class=muted style="width:120px">belum ada TTD</span>'}<div style="flex:1"><b>${esc(p.nama)}</b><br><span class=muted>${p.nip ? 'NIP ' + esc(p.nip) : 'NIP belum diisi'}</span>${p.ttd ? `<br><span class=muted>Lebar pada undangan: <input type=range min=60 max=220 value="${p.w || 140}" data-w=${p.id} style="width:120px"> ${p.w || 140} pt</span>` : ''}</div><label class=btn style="margin:0">${p.ttd ? 'Ganti' : 'Unggah'} TTD<input type=file accept="image/*" data-u=${p.id} hidden></label><button class="btn s" data-d=${p.id}>Hapus</button></div>`).join('')}</div>`;
+  ${D.pokja.map((p) => (pkEd === p.id ? `<div class=row data-i=${p.id}><div style="flex:1"><div class=g2><div><label>Nama</label><input data-pf=nama value="${esc(p.nama)}"></div><div><label>NIP</label><input data-pf=nip value="${esc(p.nip || '')}" inputmode=numeric></div></div></div><button class="btn p s" data-ps=${p.id}>Simpan</button><button class="btn s" data-pc=1>Batal</button></div>` : `<div class=row data-i=${p.id}>${p.ttd ? `<img src="${p.ttd}">` : '<span class=muted style="width:120px">belum ada TTD</span>'}<div style="flex:1"><b>${esc(p.nama)}</b><br><span class=muted>${p.nip ? 'NIP ' + esc(p.nip) : 'NIP belum diisi'}</span>${p.ttd ? `<br><span class=muted>Lebar pada undangan: <input type=range min=60 max=220 value="${p.w || 140}" data-w=${p.id} style="width:120px"> ${p.w || 140} pt</span>` : ''}</div><label class=btn style="margin:0">${p.ttd ? 'Ganti' : 'Unggah'} TTD<input type=file accept="image/*" data-u=${p.id} hidden></label>${U.admin ? `<button class="btn s" data-pe=${p.id}>Ubah nama/NIP</button>` : ''}<button class="btn s" data-d=${p.id}>Hapus</button></div>`)).join('')}</div>`;
   $('#add').onclick = () => { const n = $('#pn1').value.trim(); if (!n) return; D.pokja.push({ id: uid(), nama: n, nip: $('#pn2').value.trim(), ttd: '', w: 140 }); dirty(); pPokja(el); };
   $('#crop').onclick = async () => { for (const p of D.pokja) if (p.ttd) p.ttd = await cropData(p.ttd); dirty(); pPokja(el); };
   el.onchange = (e) => { const t = e.target; if (t.dataset.u) ttdUp(t.files[0], (d) => { D.pokja.find((p) => p.id === t.dataset.u).ttd = d; dirty(); pPokja(el); }); };
   el.oninput = (e) => { const t = e.target; if (t.dataset.w) { D.pokja.find((p) => p.id === t.dataset.w).w = +t.value; t.parentElement.lastChild.textContent = ' ' + t.value + ' pt'; dirty(); } };
-  el.onclick = (e) => { const d = e.target.dataset.d; if (d && confirm('Hapus anggota ini?')) { D.pokja = D.pokja.filter((p) => p.id !== d); dirty(); pPokja(el); } };
+  el.onclick = async (e) => {
+    const t = e.target.dataset;
+    if (t.pe) { pkEd = t.pe; pPokja(el); return; }
+    if (t.pc) { pkEd = null; pPokja(el); return; }
+    if (t.ps) {
+      const p = D.pokja.find((x) => x.id === t.ps), nama = el.querySelector('[data-pf=nama]').value.trim(), nip = el.querySelector('[data-pf=nip]').value.replace(/[^\d]/g, '');
+      if (!nama) { alert('Nama wajib diisi.'); return; }
+      if (p.uid && U.admin) { try { const us = (await api('admin?a=users')).users.find((x) => x.id === p.uid); if (us) await api('admin?a=users', 'POST', { id: p.uid, act: 'profile', name: nama, nip, email: us.email, peran: us.peran }); } catch (er) { alert(er.message); return; } } // akun login ikut diperbarui
+      Object.assign(p, { nama, nip }); pkEd = null; dirty(); pPokja(el); return;
+    }
+    const d = e.target.dataset.d; if (d && confirm('Hapus anggota ini?')) { D.pokja = D.pokja.filter((p) => p.id !== d); dirty(); pPokja(el); } };
 }
 const PF = [['nama', 'Nama paket'], ['rup', 'Kode RUP'], ['satker', 'Satuan kerja'], ['instansi', 'Instansi'], ['pagu', 'Nilai pagu (angka)'], ['hps', 'Nilai HPS (angka)'], ['sumber', 'Sumber dana'], ['lokasi', 'Lokasi pekerjaan'], ['waktu', 'Waktu pelaksanaan / tgl. penyelesaian', 'date'], ['metode', 'Metode', 'sel', ['Itemized', 'Total']], ['jenis', 'Jenis pengadaan'], ['tahun', 'Tahun anggaran'], ['stNo', 'Nomor surat tugas'], ['stTgl', 'Tanggal surat tugas', 'date'], ['pejabatST', 'Pejabat penerbit ST'], ['ppk', 'Pejabat Pembuat Komitmen (tujuan surat)']];
 let pe = null;
@@ -677,12 +688,23 @@ function pTpl(el) {
 /* admin: reset login pengguna (sandi sementara) & keluarkan dari semua perangkat */
 async function pUsr(el) {
   if (!U.admin) { el.innerHTML = '<div class=card>Khusus admin.</div>'; return; }
+  let ed = null, cache = null;
   const draw = async (note = '') => {
-    let us; try { us = (await api('admin?a=users')).users; } catch (e) { el.innerHTML = `<div class=card>${esc(e.message)}</div>`; return; }
-    el.innerHTML = `<div class=card><h3>Pengguna & login</h3><p class=muted>Khusus admin. <b>Reset sandi</b> membuat sandi sementara (atau Anda ketik sendiri) dan langsung mengeluarkan pengguna dari semua perangkat. <b>Keluarkan login</b> hanya memaksa login ulang. Sampaikan sandi sementara langsung ke yang bersangkutan.</p>${note ? `<div class=okbox style="background:#e8f7ee;border:1px solid #9fd7b3;border-radius:10px;padding:10px 12px;margin:8px 0">${note}</div>` : ''}
-    <div class=tw><table class=ft><tr><th>NAMA</th><th>EMAIL</th><th>NIP</th><th>PERAN</th><th></th></tr>${us.map((x) => `<tr><td><b>${esc(x.name)}</b>${x.admin ? ' <span class=bd>admin</span>' : ''}</td><td>${esc(x.email)}</td><td>${esc(x.nip)}</td><td>${esc(x.peran)}</td><td style="white-space:nowrap"><button class="btn s" data-ur=${x.id} data-n="${esc(x.name)}">Reset sandi</button> <button class="btn s" data-ul=${x.id} data-n="${esc(x.name)}">Keluarkan login</button></td></tr>`).join('')}</table></div></div>`;
+    let us; try { us = cache = (await api('admin?a=users')).users; } catch (e) { el.innerHTML = `<div class=card>${esc(e.message)}</div>`; return; }
+    el.innerHTML = `<div class=card><h3>Pengguna & login</h3><p class=muted>Khusus admin. <b>Ubah profil</b> mengganti nama, NIP, email, dan peran pengguna (nama di Daftar Pokja ikut berubah). <b>Reset sandi</b> membuat sandi sementara (atau Anda ketik sendiri) dan langsung mengeluarkan pengguna dari semua perangkat. <b>Keluarkan login</b> hanya memaksa login ulang. Sampaikan sandi sementara langsung ke yang bersangkutan.</p>${note ? `<div class=okbox style="background:#e8f7ee;border:1px solid #9fd7b3;border-radius:10px;padding:10px 12px;margin:8px 0">${note}</div>` : ''}
+    <div class=tw><table class=ft><tr><th>NAMA</th><th>EMAIL</th><th>NIP</th><th>PERAN</th><th></th></tr>${us.map((x) => (ed === x.id ? `<tr><td><input data-f=name value="${esc(x.name)}"></td><td><input data-f=email value="${esc(x.email)}"></td><td><input data-f=nip value="${esc(x.nip)}" inputmode=numeric></td><td><select data-f=peran>${[['pokja', 'Pokja'], ['ppk', 'PPK']].map(([k, n]) => `<option value=${k} ${x.peran === k ? 'selected' : ''}>${n}</option>`).join('')}</select></td><td style="white-space:nowrap"><button class="btn p s" data-us=${x.id}>Simpan</button> <button class="btn s" data-uc=1>Batal</button></td></tr>` : `<tr><td><b>${esc(x.name)}</b>${x.admin ? ' <span class=bd>admin</span>' : ''}</td><td>${esc(x.email)}</td><td>${esc(x.nip)}</td><td>${esc(x.peran)}</td><td style="white-space:nowrap"><button class="btn s" data-ue=${x.id}>Ubah profil</button> <button class="btn s" data-ur=${x.id} data-n="${esc(x.name)}">Reset sandi</button> <button class="btn s" data-ul=${x.id} data-n="${esc(x.name)}">Keluarkan login</button></td></tr>`)).join('')}</table></div></div>`;
     el.onclick = async (e) => { const t = e.target;
       try {
+        if (t.dataset.ue) { ed = +t.dataset.ue; draw(); return; }
+        if (t.dataset.uc) { ed = null; draw(); return; }
+        if (t.dataset.us) {
+          const id = +t.dataset.us, old = cache.find((x) => x.id === id), g = (f) => el.querySelector(`[data-f=${f}]`).value;
+          const r = await api('admin?a=users', 'POST', { id, act: 'profile', name: g('name'), nip: g('nip'), email: g('email'), peran: g('peran') });
+          const q = D.pokja.find((p) => p.uid === id || (old.nip && p.nip === old.nip)); // samakan anggota di Daftar Pokja
+          if (q) { Object.assign(q, { nama: r.user.name, nip: r.user.nip, uid: id }); dirty(); }
+          if (id === U.id) { U = (await api('auth?a=me')).user; }
+          ed = null; draw(`Profil <b>${esc(r.user.name)}</b> diperbarui${q ? ' (Daftar Pokja ikut disamakan)' : ''}.`); return;
+        }
         if (t.dataset.ur) { const v = prompt(`Reset sandi ${t.dataset.n}.\nKetik sandi baru (min. 8 karakter) atau kosongkan untuk sandi acak:`); if (v === null) return; const r = await api('admin?a=users', 'POST', { id: +t.dataset.ur, act: 'reset', password: v }); draw(`Sandi sementara <b>${esc(t.dataset.n)}</b>: <code style="font-size:15px;user-select:all">${esc(r.password)}</code> — sudah keluar dari semua perangkat; minta login ulang dengan sandi ini.`); }
         if (t.dataset.ul && confirm(`Keluarkan ${t.dataset.n} dari semua perangkat? Yang bersangkutan harus login ulang.`)) { await api('admin?a=users', 'POST', { id: +t.dataset.ul, act: 'logout' }); draw(`<b>${esc(t.dataset.n)}</b> dikeluarkan; harus login ulang.`); }
       } catch (er) { alert(er.message); } };

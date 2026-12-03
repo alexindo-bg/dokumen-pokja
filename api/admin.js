@@ -16,6 +16,15 @@ export default async function handler(req, res) {
         const t = (await db.execute({ sql: 'SELECT id,name FROM users WHERE id=?', args: [id] })).rows[0];
         if (!t) return send(res, 404, { error: 'Pengguna tidak ditemukan' });
         if (b.act === 'logout') { await db.execute({ sql: 'UPDATE users SET revoked=? WHERE id=?', args: [Date.now(), id] }); return send(res, 200, { ok: 1 }); }
+        if (b.act === 'profile') { // admin mengubah nama, NIP, email, dan peran pengguna
+          const name = String(b.name || '').trim(), nip = String(b.nip || '').replace(/[^\d]/g, ''), mail = String(b.email || '').trim().toLowerCase();
+          if (!name) return send(res, 400, { error: 'Nama lengkap wajib diisi.' });
+          if (mail && !/^\S+@\S+\.\S+$/.test(mail)) return send(res, 400, { error: 'Email tidak valid.' });
+          const peran = ['pokja', 'ppk'].includes(b.peran) ? b.peran : 'pokja';
+          try { await db.execute({ sql: 'UPDATE users SET name=?,nip=?,peran=?' + (mail ? ',email=?' : '') + ' WHERE id=?', args: mail ? [name, nip, peran, mail, id] : [name, nip, peran, id] }); }
+          catch { return send(res, 409, { error: 'Email sudah dipakai pengguna lain.' }); }
+          return send(res, 200, { ok: 1, user: { id, name, nip, peran } });
+        }
         if (b.act === 'reset') {
           const pw = String(b.password || '').trim() || crypto.randomBytes(5).toString('base64url').replace(/[^A-Za-z0-9]/g, 'x').slice(0, 8) + crypto.randomInt(10, 99);
           if (pw.length < 8) return send(res, 400, { error: 'Sandi minimal 8 karakter.' });
