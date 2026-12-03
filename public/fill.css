@@ -1,0 +1,14 @@
+/* Penanda warna pengisian formulir surat (dipakai bersama fill.js) */
+:root{--f-need:#e5832f;--f-ok:#2f9e63;--f-auto:#4a6fd0;--f-man:#8a4fc4}
+#fm .f-need{border-color:var(--f-need)!important;border-left-width:4px;background:rgba(229,131,47,.13)!important}
+#fm .f-ok{border-left:4px solid var(--f-ok);background:rgba(47,158,99,.07)}
+#fm .f-auto{border-left:4px solid var(--f-auto);background:rgba(74,111,208,.09)}
+#fm .f-man{border-left:4px solid var(--f-man);background:rgba(138,79,196,.11)}
+#fm .chs.f-need,#fm .paste.f-need{outline:2px dashed var(--f-need);outline-offset:2px;border-radius:10px}
+#fm .fld:has(.f-need)>label{color:#b85f12}
+.bd.m{background:#efe3fb;color:#6b3a9c}
+.flg{display:flex;flex-wrap:wrap;gap:6px 12px;font-size:11px;margin:8px 0 2px;padding:7px 10px;border:1px solid var(--l);border-radius:10px;background:var(--f)}
+.flg i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:5px;vertical-align:-1px;border:1px solid rgba(0,0,0,.15)}
+.flg .ln i{background:rgba(229,131,47,.45);border-color:var(--f-need)}.flg .lo i{background:rgba(47,158,99,.35);border-color:var(--f-ok)}.flg .la i{background:rgba(74,111,208,.4);border-color:var(--f-auto)}.flg .lm i{background:rgba(138,79,196,.4);border-color:var(--f-man)}
+#fm .sec h5{border-left:4px solid var(--b);padding-left:8px}
+[data-mode=dark] #fm .fld:has(.f-need)>label{color:#f0a566}
