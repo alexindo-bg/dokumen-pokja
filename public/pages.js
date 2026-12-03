@@ -99,7 +99,7 @@ function fitOne(html, wMm, hMm) {
 }
 
 /* nomor halaman di pojok kanan bawah */
-const pnoHtml = (tpl, i) => { const m = PNO[tpl]; if (!m || (m.endsWith('2') && i === 0)) return ''; return `<div class=pno>${m === 'h2' ? 'Hal. ' : ''}${i + 1}</div>`; };
+const pnoHtml = (tpl, i, l) => { const m = (l && l.pno === 'off') ? null : (l && l.pno === 'on' ? (PNO[tpl] || 'n') : PNO[tpl]); if (!m || (m.endsWith('2') && i === 0)) return ''; return `<div class=pno>${m === 'h2' ? 'Hal. ' : ''}${i + 1}</div>`; };
 
 /* isi #sh dengan halaman-halaman; kembalikan jumlah halaman */
 function fillPages(sh, l) {
@@ -108,6 +108,6 @@ function fillPages(sh, l) {
   if (l.fit) { const r = fitOne(renderLetter(l), w, h); fitScale = r.scale; pages = [r.html]; }
   else pages = paginate(renderLetter(l), w, h, { pen: l.penPos || '' });
   window.FIT_SCALE = fitScale; const n = pages.length;
-  sh.innerHTML = pages.map((h, i) => `<div class="pgl noprint">Halaman ${i + 1} dari ${n}</div><div class="sheet pg ${l.tpl}" style="--pw:${pw}mm;--ph:${ph}mm">${h}${pnoHtml(l.tpl, i)}</div>`).join('');
+  sh.innerHTML = pages.map((h, i) => `<div class="pgl noprint">Halaman ${i + 1} dari ${n}</div><div class="sheet pg ${l.tpl}" style="--pw:${pw}mm;--ph:${ph}mm">${h}${pnoHtml(l.tpl, i, l)}</div>`).join('');
   return n;
 }
