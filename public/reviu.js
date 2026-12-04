@@ -204,7 +204,7 @@ FB.bareviu = function () {
     + rvExtCard()
     + sec(3, `Temuan & koreksi (${n.length} aktif dari ${ts.length})`, (L.rvTeratasi && L.rvTeratasi.length ? `<div class=nfo style="background:#e3f6ea">✓ ${L.rvTeratasi.length} temuan dari pemindaian sebelumnya sudah teratasi (reviu ke-${L.rvRonde || 1}).</div>` : '') + (list || '<p class=muted>Belum ada temuan. Pindai dokumen, atau tambahkan temuan manual.</p>') + '<p><a data-rv="add:0">+ Tambah temuan manual</a>' + (ts.length ? ' · <a data-rv="copy:0">Salin ringkasan (WhatsApp)</a> · <a data-rv="csv:0">Unduh .csv</a>' : '') + '</p>')
     + sec(4, 'Nomor & tanggal', numBox('Tanggal BA'))
-    + more('Lainnya — anggota Pokja, teks tambahan, kertas', `${angPanel()}${fx('tambah', 'Paragraf tambahan sebelum kalimat penutup (opsional)', { area: 1 })}${fx('kegiatan', 'Nama Pokja / kegiatan (kosong = nama paket)', { area: 1, ph: (paketOf(L) || {}).nama })}${kertasBln()}`);
+    + more('Lainnya — anggota Pokja, teks tambahan, kertas', `${angPanel()}${fx('tambah', 'Paragraf tambahan sebelum kalimat penutup (opsional)', { area: 1 })}${fxa('kegiatan', 'Nama Pokja / kegiatan', (paketOf(L) || {}).nama, { area: 1 })}${kertasBln()}`);
 };
 const _rl4 = renderLetter;
 renderLetter = function (l) { let h = _rl4(l); if (l.tpl === 'bareviu' && l.tambah) h = h.replace('<p>Demikian', `<p>${nl(l.tambah)}</p><p>Demikian`); return h; };
