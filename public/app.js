@@ -408,7 +408,7 @@ const R = {
   lap(l, p, v) {
     const x = lapAuto(l), hps = num(p.hps), w = x.w, vv = { ...v, baNo: x.baNo, baTgl: tgl(x.baTgl), pemenang: x.wn || '......' };
     const yt0 = p.ppk ? [p.ppk] : ['Pejabat Pembuat Komitmen', p.satker || '......'], nmP = String(l.namaPPK || '').trim(), yt = nmP ? [[l.sapaan ?? 'Bapak', nmP].filter(Boolean).join(' '), ...yt0] : yt0;
-    const H = (c, t) => hl(1, c + '.', t, 1), ind = (h) => h.replace('<table class=b', '<table class="b ind1"'), oli = (a) => ol(a, 'class=in1');
+    const H = (c, t) => hl(1, c + '.', t, 1), ind = (h) => h.replace('<table class=b', '<table class="b ind1"'), oli = (a) => a.map((t, i) => `<p class="hl l2 lj"><span class=hn>${i + 1}.</span><span class=ht>${t}</span></p>`).join('');
     const wtxt = w ? `${esc(x.wn)} dengan nilai penawaran ${rp(w.nilai)} (${cap(tb(w.nilai))} rupiah),` : '......';
     return `${jt(l, 'LAPORAN HASIL PEMILIHAN')}<p style="text-align:right;margin:0 0 6px">${esc(l.kota)}, ${tgl(l.tgl)}</p><table class=hd><tr><td style="width:70px">Nomor</td><td>:</td><td>${nomor(l)}</td></tr><tr><td>Lampiran</td><td>:</td><td>${esc(l.lamp ?? '1 (satu) bendel')}</td></tr><tr><td>Perihal</td><td>:</td><td>${esc(gv(l, 'hal'))}</td></tr></table>
     <p style="margin:22px 0 0;text-align:left">Yth.<br>${yt.map(esc).join('<br>')}<br>di<br>&nbsp;&nbsp;&nbsp;&nbsp;Tempat</p>

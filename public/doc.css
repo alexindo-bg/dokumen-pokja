@@ -137,3 +137,4 @@ select.pgs.r{color:#c62828}select.pgs.g{color:#1b7a3d}select.pgs.a{color:#b26a00
 /* Laporan: isi di bawah sub-judul A/B/C/D menjorok seperti BA Hasil Evaluasi */
 .sheet ol.in1{margin-left:7mm;text-align:justify}
 .sheet table.b.ind1{margin-left:7mm!important;width:calc(100% - 7mm)!important}
+.sheet p.hl.lj{text-align:justify}
