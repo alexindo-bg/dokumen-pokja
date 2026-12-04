@@ -22,7 +22,7 @@ function paginate(html, wMm, hMm, opt = {}) {
     const src = document.createElement('div'); src.innerHTML = html;
     const queue = [...src.childNodes].filter((n) => n.nodeType === 1 || (n.nodeType === 3 && n.textContent.trim()));
     const over = () => { const l = pg.lastElementChild; return !!l && l.getBoundingClientRect().bottom - pg.getBoundingClientRect().top > limit + 0.5; };
-    const isPen = (e) => e.tagName === 'P' && /^\s*Demikian/i.test(e.textContent); // kalimat penutup
+    const isPen = (e) => e.tagName === 'P' && (e.classList.contains('pen') || /^\s*Demikian/i.test(e.textContent)); // kalimat penutup
     const isKn = (e) => (opt.pen !== 'tetap' && isPen(e)) || e.classList.contains('kn') || e.classList.contains('kop') || e.tagName === 'H4' || e.style.breakAfter === 'avoid' || (e.tagName === 'P' && /:\s*$/.test(e.textContent));
     /* tutup halaman; judul/pengantar di dasar halaman ikut pindah ke halaman berikutnya. Mengembalikan jumlah elemen yang dipindah (di depan antrean). */
     const push = () => {
