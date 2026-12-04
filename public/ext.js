@@ -300,7 +300,7 @@ function pktDetail() {
 const tayangBox = () => `<div class=fld style="margin-top:8px"><label>Tayang ke- <span class=muted>(untuk riwayat paket)</span></label><select data-k=tayang>${[1, 2, 3, 4, 5, 6].map((n) => `<option value=${n} ${String(L.tayang || 1) === String(n) ? 'selected' : ''}>Tayang ${n}</option>`).join('')}</select></div>`;
 function lapFromTayang(n) {
   const e = D.surat.filter((s) => s.pid === L.pid && s.tpl === 'eval' && String(s.tayang || 1) === String(n)).sort((a, b) => (b.ts || 0) - (a.ts || 0))[0];
-  if (!e) return; norm(e); L.pes = clone(e.items[0].pes); L.win = e.items[0].win; L.jmlPes = e.items[0].jml ?? ''; L.pemNama = e.items[0].winNm ?? ''; L.baNo = nomor(e); L.baTgl = e.tgl; rerender();
+  if (!e) return; norm(e); L.pes = clone(e.items[0].pes); L.win = e.items[0].win; L.jmlPes = e.items[0].jml ?? ''; L.jmlMode = e.items[0].jmlMode ?? ''; L.pemNama = e.items[0].winNm ?? ''; L.baNo = nomor(e); L.baTgl = e.tgl; rerender();
 }
 const _ms0 = missing;
 missing = function () {
