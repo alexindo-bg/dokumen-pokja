@@ -133,3 +133,7 @@ select.pgs.r{color:#c62828}select.pgs.g{color:#1b7a3d}select.pgs.a{color:#b26a00
 .msum .sm.g b{color:#1b7a3d}.msum .sm.r b{color:#c62828}
 .dlb{font-size:11.5px;font-weight:600;margin-top:2px;color:#7a84a6}.dlb:empty{display:none}.dlb.a{color:#b26a00}.dlb.r{color:#c62828}
 .mt.pes td.pct.over{color:#c62828;background:#fff1f1}.mt.pes td.pct.over::after{content:' ⚠'}
+
+/* Laporan: isi di bawah sub-judul A/B/C/D menjorok seperti BA Hasil Evaluasi */
+.sheet ol.in1{margin-left:7mm;text-align:justify}
+.sheet table.b.ind1{margin-left:7mm!important;width:calc(100% - 7mm)!important}
