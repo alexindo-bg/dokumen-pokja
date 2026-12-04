@@ -44,3 +44,24 @@
 [data-mode=dark] #fm .fld:has(.f-need)>label{color:#f0a566}
 [data-mode=dark] .fprog{background:#1b1f2a}[data-mode=dark] .fpm.need,[data-mode=dark] .fst a.need{background:#3a2814;color:#f0b27a}[data-mode=dark] .fpm.ok,[data-mode=dark] .fst a.ok{background:#16301f;color:#8fd6ae}[data-mode=dark] .fst a{background:#232838}
 @media print{.fprog,.flg,.rq,.sst{display:none!important}}
+
+/* ---- v53: font lebih besar, isian wajib merah & tebal ---- */
+:root{--f-need:#d92d20}
+#fm{font-size:15px}
+#fm input,#fm textarea,#fm select{font-size:15px}
+#fm label{font-size:13.5px;font-weight:600;color:#3a4660}
+#fm .fld.f-req>label{font-weight:800;color:#101828}
+#fm .fld.f-req>label::before{content:"* ";color:#d92d20;font-weight:800}
+#fm .sec h5,#fm details.more summary{font-size:15.5px;font-weight:800}
+#fm .muted,#fm .srch,#fm .lgd,#fm small,#fm .seg a{font-size:13px}
+#fm .need-h,#fm .zb{font-size:13px}
+#fm .f-need{border-color:#d92d20!important;border-left-width:4px;background:rgba(217,45,32,.08)!important}
+#fm .chs.f-need,#fm .paste.f-need{outline:2px dashed #d92d20}
+#fm .fld:has(.f-need)>label{color:#b42318}
+.rq{background:#d92d20}
+#fm .sec.s-need,#fm details.more.s-need{background:rgba(217,45,32,.03)}
+.sst.need{background:#fee4e2;color:#b42318}
+.fpm.need{background:#fee4e2;color:#912018}
+.fst a.need{border-color:#d92d20;background:#fef3f2}.fst a.need span{background:#d92d20}.fst a.need em{color:#b42318}
+.flg .ln i{background:rgba(217,45,32,.4);border-color:#d92d20}
+@keyframes fpulse{0%{box-shadow:0 0 0 0 rgba(217,45,32,.7)}100%{box-shadow:0 0 0 14px rgba(217,45,32,0)}}

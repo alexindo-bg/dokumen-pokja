@@ -79,12 +79,12 @@
         const body = { y, no, pic: pic0(), ...info(forLetter) };
         const cur = (REG[y]?.rows || []).find((r) => r.no === no);
         if (cur) await api('nomor', 'PUT', { y, no, ...body, pic: body.pic || cur.pic, claim: 1 }); else { await api('nomor', 'POST', body); MADE.add(y + ':' + no); }
-        await release(y, forLetter.id, no); forLetter.no = no; m.remove(); openLetter(forLetter);
+        await release(y, forLetter.id, no); forLetter.no = no; m.remove(); applyNo(forLetter);
       } catch (e) { toast2 ? toast2(e.message) : alert(e.message); await refresh(true); }
     };
     if ($('#rgn', m)) $('#rgn', m).onclick = async () => {
       try {
-        if (forLetter) { const r = await api('nomor', 'POST', { y, pool: 1, pic: pic0(), ...info(forLetter) }); await release(y, forLetter.id, r.row.no); if (!r.pool) MADE.add(y + ':' + r.row.no); forLetter.no = r.row.no; m.remove(); openLetter(forLetter); }
+        if (forLetter) { const r = await api('nomor', 'POST', { y, pool: 1, pic: pic0(), ...info(forLetter) }); await release(y, forLetter.id, r.row.no); if (!r.pool) MADE.add(y + ':' + r.row.no); forLetter.no = r.row.no; m.remove(); applyNo(forLetter); }
         else { await api('nomor', 'POST', { y, pic: pic0(), tgl: today() }); await refresh(true); }
       } catch (e) { alert(e.message); refresh(true); }
     };
@@ -134,6 +134,15 @@
   /* ---------- sambungan ke formulir surat ---------- */
   const _nb = numBox;
   const myPic = () => { const f = ((U && U.name) || '').split(/\s+/)[0]; return picList().find((p) => f && p.toLowerCase() === f.toLowerCase()) || ''; };
+  // Isi nomor/tanggal pada formulir yang sedang terbuka tanpa memuat ulang halaman, lalu simpan otomatis
+  function applyNo(l) {
+    if (view !== 'surat' || !L || !l || l.id !== L.id) { openLetter(l); return; }
+    const set = (k, v) => { const i = document.querySelector(`#fm [data-k=${k}]`); if (i) { i.value = v ?? ''; i.dispatchEvent(new Event('input', { bubbles: true })); } };
+    set('tgl', l.tgl); set('no', l.no);
+    try { saveL(); setSt('Nomor tersimpan otomatis'); } catch { /* abaikan */ }
+    const y = Number(yr(L)), s = document.querySelector('[data-rgsel]'); if (s) s.dataset.sig = '';
+    regLoad(y, true).then(() => { fillSel(); const n = $('#nmtxt'); if (n) n.innerHTML = numInfo(); }).catch(() => {});
+  }
   // Dropdown nomor kosong + tanggalnya; memilih langsung tercatat di register
   function fillSel() {
     const el = document.querySelector('[data-rgsel]'); if (!el || !L) return;
@@ -153,7 +162,7 @@
       if (row.tgl && row.tgl.slice(0, 4) === String(y)) L.tgl = row.tgl; // nomor lama: tanggal surat mengikuti tanggal nomor
       L.no = no;
       await api('nomor', 'PUT', { y, no, ...info(L), pic: myPic(), claim: 1 });
-      await release(y, L.id, no); REG[y] = null; saveL(); openLetter(L); toast2 && toast2(`Nomor ${no} dipakai untuk surat ini · tanggal ${tgl(L.tgl)}. Register sudah diperbarui.`);
+      await release(y, L.id, no); REG[y] = null; applyNo(L); toast2 && toast2(`Nomor ${no} dipakai untuk surat ini · tanggal ${tgl(L.tgl)}. Register sudah diperbarui.`);
     } catch (er) { Object.assign(L, old); alert(er.message); REG[y] = null; await regLoad(y, true).catch(() => {}); fillSel(); const n = $('#nmtxt'); if (n) n.innerHTML = numInfo(); const i = document.querySelector('[data-k=no]'); if (i) i.value = L.no ?? ''; }
   });
   numBox = function () {
@@ -164,7 +173,7 @@
     e.preventDefault(); e.stopPropagation();
     if (a.dataset.rgo === 'next') {
       const y = Number(String(L.tgl || today()).slice(0, 4)), f = (U.name || '').split(/\s+/)[0], pic = picList().find((p) => f && p.toLowerCase() === f.toLowerCase()) || '';
-      try { const r = await api('nomor', 'POST', { y, pool: 1, pic, ...info(L) }); if (!r.pool) MADE.add(y + ':' + r.row.no); await release(y, L.id, r.row.no); REG[y] = null; L.no = r.row.no; openLetter(L); toast2 && toast2('Nomor ' + r.row.no + ' dipesan untuk surat ini'); } catch (er) { alert(er.message); }
+      try { const r = await api('nomor', 'POST', { y, pool: 1, pic, ...info(L) }); if (!r.pool) MADE.add(y + ':' + r.row.no); await release(y, L.id, r.row.no); REG[y] = null; L.no = r.row.no; applyNo(L); toast2 && toast2('Nomor ' + r.row.no + ' dipesan untuk surat ini'); } catch (er) { alert(er.message); }
     } else if (a.dataset.rgo === 'range') {
       const inp = document.querySelector('#rgrf'), t = inp && inp.value.trim(); if (!t) { inp && inp.focus(); return; }
       const dt = (document.querySelector('#rgdf') || {}).value || today(), y = Number(dt.slice(0, 4));

@@ -21,11 +21,17 @@
     /* 1. warna kolom */
     f.querySelectorAll('.fld input,.fld textarea,.chs,.paste,textarea[data-paste]').forEach((e) => {
       if (e.matches(SKIP)) return;
-      const want = need.has(e) ? 'f-need' : !e.matches('input,textarea') || e.dataset.paste ? '' : e.dataset.ov ? (e.closest('.fld').querySelector('.bd.m') ? 'f-man' : 'f-auto') : (e.value || '').trim() !== '' ? 'f-ok' : '';
+      const want = need.has(e) ? 'f-need' : !e.matches('input,textarea') || e.dataset.paste ? '' : e.dataset.ov ? (e.closest('.fld').querySelector('.seg.wide a:last-child.on') ? 'f-man' : 'f-auto') : (e.value || '').trim() !== '' ? 'f-ok' : '';
       ['f-need', 'f-ok', 'f-auto', 'f-man'].forEach((c) => { if (c !== want && e.classList.contains(c)) e.classList.remove(c); });
       if (want && !e.classList.contains(want)) e.classList.add(want);
     });
     need.forEach((e) => { if (e.matches('input,textarea') && !e.classList.contains('f-need')) e.classList.add('f-need'); });
+
+    /* 1b. kolom wajib (tetap ditandai tebal walau sudah terisi) */
+    const keyOf = (e) => e.dataset.k || e.dataset.p || e.dataset.ov || e.id || '';
+    if (window._reqL !== L.id) { window._reqL = L.id; window._reqK = new Set(); }
+    need.forEach((e) => { const k = keyOf(e); if (k) window._reqK.add(k); });
+    f.querySelectorAll('.fld').forEach((d) => { const r = [...d.querySelectorAll('input,textarea,select')].some((e) => window._reqK.has(keyOf(e))); if (d.classList.contains('f-req') !== r) d.classList.toggle('f-req', r); });
 
     /* 2. label WAJIB */
     f.querySelectorAll('.fld').forEach((d) => {

@@ -196,6 +196,14 @@ ${saved ? `<div class=bt><select data-pkmove><option value="">Pindahkan surat in
   form = function () {
     _form.apply(this, arguments);
     document.querySelectorAll('#fm details.more').forEach((d) => { if (OPEN.has(dKey(d))) d.open = true; });
+    (() => { // urutan mengikuti surat: Nomor & tanggal tepat setelah data paket, lalu nomori ulang bagian
+      const f = document.getElementById('fm'); if (!f) return;
+      const off = [...f.querySelectorAll('.sec')].some((x) => /^\s*1\s*·\s*Paket/.test(((x.querySelector(':scope > label, :scope > div > label') || {}).textContent) || '')) ? 2 : 1;
+      const secs = [...f.querySelectorAll(':scope .sec')].filter((x) => x.querySelector('h5'));
+      const num = secs.find((x) => /^\s*\d+\s*·\s*Nomor/.test(x.querySelector('h5').textContent));
+      if (num && secs[0] && secs[0] !== num) secs[0].before(num);
+      [...f.querySelectorAll(':scope .sec')].filter((x) => x.querySelector('h5')).forEach((x, i) => { const h = x.querySelector('h5'), t = [...h.childNodes].find((n) => n.nodeType === 3 && /^\s*\d+\s*·/.test(n.textContent)); if (t) t.textContent = t.textContent.replace(/^\s*\d+/, String(i + off)); });
+    })();
     const bar = document.querySelector('#fm .bar'); if (!bar) return;
     if (!document.getElementById('pgset')) bar.insertAdjacentHTML('beforebegin', pageSet());
     if (!bar.querySelector('#trb')) { const b = document.createElement('button'); b.className = 'btn'; b.id = 'trb'; b.style.cssText = 'color:#b42318;margin-left:auto'; b.innerHTML = (window.I3 ? I3('trash') : '🗑') + ' Hapus'; b.title = 'Pindahkan surat ini ke Sampah'; b.onclick = trashCurrent; bar.append(b); }
