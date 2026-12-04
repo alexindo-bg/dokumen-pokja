@@ -138,3 +138,4 @@ select.pgs.r{color:#c62828}select.pgs.g{color:#1b7a3d}select.pgs.a{color:#b26a00
 .sheet ol.in1{margin-left:7mm;text-align:justify}
 .sheet table.b.ind1{margin-left:7mm!important;width:calc(100% - 7mm)!important}
 .sheet p.hl.lj{text-align:justify}
+.sheet p.hl.tb{padding-left:7mm;text-indent:-7mm;margin:0 0 3pt;text-align:left}
