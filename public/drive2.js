@@ -67,14 +67,12 @@ async function rvAuto() {
 }
 
 /* ---------- simpan surat ke Drive ---------- */
-const _form5 = form;
-form = function () {
-  _form5();
+onAfter('form', () => { 
   const f = $('#fm'), b = f && f.querySelector('.bar'); if (!b) return;
   if (L.drv && L.drv.length) b.insertAdjacentHTML('beforebegin', `<div class=nfo style="margin:8px 14px">☁ Tersimpan di Drive: ${L.drv.slice(-3).reverse().map((x) => `<a href="${esc(x.url)}" target=_blank rel=noopener>${esc(x.nama)}</a>`).join(' · ')}</div>`);
   b.insertAdjacentHTML('beforeend', '<button class=btn id=dv1 title="Simpan salinan Word ke folder Drive paket">☁ Drive</button><button class=btn id=dv2 title="Simpan sebagai Google Docs yang bisa disunting">☁ Docs</button>');
   $('#dv1').onclick = () => saveToDrive(false); $('#dv2').onclick = () => saveToDrive(true);
-};
+});
 async function saveToDrive(gdoc) {
   const m = missing(); if (m.length && !confirm(`Masih ada ${m.length} isian kosong (${m.map((x) => x[0]).join(', ')}). Tetap simpan ke Drive?`)) return;
   saveL(); const p = paketOf(L), nama = judul(L) + (gdoc ? '' : '.doc'); setSt('Mengunggah ke Drive…');
@@ -128,8 +126,6 @@ driveView = async function () {
 };
 
 /* ---------- tautan folder Drive di riwayat paket ---------- */
-const _pktDetail5 = pktDetail;
-pktDetail = function () {
-  _pktDetail5(); const p = D.paket.find((x) => x.id === curPk), b = $('#bk');
+onAfter('pktDetail', () => { const p = D.paket.find((x) => x.id === curPk), b = $('#bk');
   if (p && p.driveFolder && b) b.insertAdjacentHTML('afterend', ` &nbsp;·&nbsp; <a href="https://drive.google.com/drive/folders/${esc(p.driveFolder)}" target=_blank rel=noopener>📁 Folder Drive paket</a>`);
-};
+});

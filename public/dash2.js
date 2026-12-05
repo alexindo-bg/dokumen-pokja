@@ -55,12 +55,11 @@ tr.flash td{animation:fl 2s}@keyframes fl{0%,60%{background:#fff3b0}100%{backgro
     ${perP.length > 1 ? `<div class=pm_bx style="margin-top:16px"><h4>Per paket</h4>${perP.map((x, i) => `<div class=pm_pr data-pmp=${i}><b>${esc(x.p.nama || 'Paket')}</b><div class=pm_pb><i style="width:${x.pc}%"></i></div><span>${x.d}/${x.t}</span></div>`).join('')}</div>` : ''}</div>`;
   }
 
-  const _home = homeView;
-  homeView = function () { _home.apply(this, arguments);
+  onAfter('homeView', () => { 
     if (!allW().length) return; const A = analyze(), sg = document.querySelector('#main .sg'); if (!sg) return;
     sg.insertAdjacentHTML('afterend', html(A));
     document.querySelectorAll('[data-pmf]').forEach((e) => (e.onclick = () => { const f = A.foc[+e.dataset.pmf]; openW(f.p.id, f.r.id); }));
-    const per = (D.mpk || []).filter((p) => (p.wil || []).length); document.querySelectorAll('[data-pmp]').forEach((e) => (e.onclick = () => { curp = per[+e.dataset.pmp].id; mq = mf = ''; view = 'mon'; shell(); })); };
+    const per = (D.mpk || []).filter((p) => (p.wil || []).length); document.querySelectorAll('[data-pmp]').forEach((e) => (e.onclick = () => { curp = per[+e.dataset.pmp].id; mq = mf = ''; view = 'mon'; shell(); })); });
 
   /* pengingat lonceng */
   const _notes = notes;

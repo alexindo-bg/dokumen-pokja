@@ -171,10 +171,7 @@ paketSec = function () {
   <div class=nfo><b>Terisi dari paket:</b> nama paket, surat tugas, tanggal ST, satker, eselon I, pagu, HPS, lokasi, waktu pelaksanaan, jenis pengadaan, sumber dana, instansi, pejabat ST. <a data-pk2=toggle>Ubah</a></div><div id=wn>${warnHtml()}</div></section>`;
 };
 function rerender() { const f = $('#fm'), sc = f.scrollTop; form(); $('#fm').scrollTop = sc; prev(); }
-const _wire0 = wire;
-wire = function () {
-  _wire0();
-  const f = $('#fm'); if (f._x) return; f._x = 1;
+onWire((f) => {
   const ref = () => { const w = $('#wn'); if (w) w.innerHTML = warnHtml(); const n = $('#nmtxt'); if (n) n.innerHTML = numInfo(); prev(); };
   const live = (e) => {
     const x = e.target, d = x.dataset;
@@ -194,10 +191,9 @@ wire = function () {
     else if (d.pkrm) { L.pkts = (L.pkts || []).filter((q) => q !== d.pkrm); rerender(); }
     else if (d.catpick) { const [a, b, c] = d.catpick.split('|'); Object.assign(L, { kat1: a, kat2: b, kat3: c, katMode: 'Katalog INAPROC (Kementan)' }); rerender(); }
   });
-};
+});
 
 /* ---------- riwayat paket ---------- */
-const lastOf0 = lastOf;
 lastOf = (pid, t) => D.surat.filter((s) => s.pid === pid && s.tpl === t).sort((a, b) => {
   const k = (s) => (t === 'eval' && itemsPes(norm(s)).length ? 1 : 0);
   return k(b) - k(a) || (+b.tayang || 0) - (+a.tayang || 0) || (b.ts || 0) - (a.ts || 0);
@@ -235,14 +231,11 @@ const guessTayang = (pid, tpl) => {
   if (tpl === 'eval' && (I.last.st === 'batal' || I.last.st === 'gagal')) return String(I.last.n + 1);
   return String(I.last.n);
 };
-const _nl0 = newLetter;
-newLetter = function (tpl, from) {
-  const l = _nl0(tpl, from);
+onNewLetter((l, tpl, from) => {
   if (['eval', 'batal', 'ubah', 'nego'].includes(tpl) && l.pid && !l.tayang) l.tayang = guessTayang(l.pid, tpl);
   if (tpl === 'nego') { l.prods2 ||= [defN()]; l.ppn ??= '11'; }
   if (tpl === 'lap' && l.pid) { const I = pktInfo(l.pid); if (I.tn.some((t) => t.st === 'batal' || (t.st === 'gagal' && I.tn.length > 1))) l.ulang = true; const u = lastOf(l.pid, 'ubah'); const ub = u && (u.items || []).filter((x) => x.t === 'tayang' && x.baru).pop(); if (ub && !l.selesai) l.selesai = ub.baru; }
-  return l;
-};
+});
 const openNew = (tpl, pid, ex) => openLetter(Object.assign(newLetter(tpl, { pid }), ex || {}));
 const alasanTxt = (b) => listID(b.alasanSel || []) + (b.alasanTxt ? ((b.alasanSel || []).length ? '; ' : '') + b.alasanTxt : '');
 function pktBoard(I) {
@@ -302,16 +295,14 @@ function lapFromTayang(n) {
   const e = D.surat.filter((s) => s.pid === L.pid && s.tpl === 'eval' && String(s.tayang || 1) === String(n)).sort((a, b) => (b.ts || 0) - (a.ts || 0))[0];
   if (!e) return; norm(e); L.pes = clone(e.items[0].pes); L.win = e.items[0].win; L.jmlPes = e.items[0].jml ?? ''; L.jmlMode = e.items[0].jmlMode ?? ''; L.pemNama = e.items[0].winNm ?? ''; L.baNo = nomor(e); L.baTgl = e.tgl; rerender();
 }
-const _ms0 = missing;
-missing = function () {
-  const m = _ms0(), t = L.tpl;
+onMissing((m) => {
+  const t = L.tpl;
   if (t === 'nego') {
     if (!L.prov) m.push(['Penyedia negosiasi', '[data-k=prov]']);
     if (!(L.prods2 || []).some((x) => x.nama && fl(x.vol) && fl(x.hNego))) m.push(['Produk & harga negosiasi', '[data-p^="prods2."]']);
     if (!angOf(L).length) m.push(['Anggota Pokja', '#angq']);
   }
-  return m;
-};
+});
 
 /* ---------- BA Kesepakatan Negosiasi Harga ---------- */
 const defN = () => ({ nama: '', vol: '', sat: '', hTayang: '', hNego: '' });
@@ -544,3 +535,9 @@ persist = async function (force) {
     if (!ok) setSt('Gagal menyimpan: terlalu banyak perubahan bersamaan, coba lagi.');
   } finally { savingNow = false; if (saveAgain) { saveAgain = false; dirty(); } }
 };
+
+/* ---- pembungkus tunggal untuk onBefore/onAfter (basis fungsi sudah final di sini) ---- */
+{
+  const wrap = (base, name) => function (...a) { HOOK.before[name].forEach((fn) => fn(...a)); const r = base.apply(this, a); HOOK.after[name].forEach((fn) => fn(...a)); return r; };
+  form = wrap(form, 'form'); shell = wrap(shell, 'shell'); pktDetail = wrap(pktDetail, 'pktDetail'); homeView = wrap(homeView, 'homeView');
+}

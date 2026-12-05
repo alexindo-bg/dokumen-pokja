@@ -1,5 +1,5 @@
 // Service worker sederhana: jaringan dulu, cadangan dari cache bila offline (hanya berkas statis).
-const C = 'pokja-v3';
+const C = 'pokja-v4';
 self.addEventListener('install', (e) => self.skipWaiting());
 self.addEventListener('activate', (e) => e.waitUntil(self.clients.claim()));
 self.addEventListener('fetch', (e) => {

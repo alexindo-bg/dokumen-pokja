@@ -83,12 +83,12 @@
     if (!mx) { mx = (e) => { document.querySelectorAll('.m-kursor .chi').forEach((c) => { const r = c.getBoundingClientRect(), dx = e.clientX - (r.left + r.width / 2), dy = e.clientY - (r.top + r.height / 2), d = Math.hypot(dx, dy) || 1, f = Math.min(1, d / 400); c.style.setProperty('--dx', (dx / d * 12 * f).toFixed(1) + 'px'); c.style.setProperty('--dy', (dy / d * 7 * f).toFixed(1) + 'px'); c.style.setProperty('--rt', (dx / 90).toFixed(1) + 'deg'); }); }; addEventListener('mousemove', mx, { passive: true }); }
   }
 
-  const _home = homeView; let firstSay = true;
-  homeView = function () { _home.apply(this, arguments);
+  let firstSay = true;
+  onAfter('homeView', () => { 
     const hero = document.querySelector('#main .hero'), ch = hero && hero.querySelector('.ch3'); if (!ch) return;
     ch.innerHTML = `<span class=chi title="Klik aku!">${ch.innerHTML}</span>`; attach(hero, ch);
     clearInterval(tmr); if (speech()) { if (firstSay) setTimeout(() => { const h = document.querySelector('#main .hero'); if (h && firstSay && h.querySelector('.chi')) { firstSay = false; bubble(h, say()); } }, 1400);
-      tmr = setInterval(() => { const h = document.querySelector('#main .hero'); if (h && h.querySelector('.chi') && !document.hidden) bubble(h, say()); }, 50000); } };
+      tmr = setInterval(() => { const h = document.querySelector('#main .hero'); if (h && h.querySelector('.chi') && !document.hidden) bubble(h, say()); }, 50000); } });
 
   /* ---------- pengaturan profil ---------- */
   const _pp = pProfil; pProfil = function (el) { _pp.apply(this, arguments);

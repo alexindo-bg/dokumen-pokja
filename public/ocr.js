@@ -76,12 +76,10 @@ function ocrBox() {
   ${rows.length ? `<table class=ft style="margin-top:8px"><tr><th>PERINGKAT</th><th>NAMA (produk tayang)</th><th>TOTAL PENAWARAN</th><th>STATUS / ALASAN</th><th></th></tr>${rows.map((r, i) => `<tr style="${r.warn ? 'background:#fff3cf' : ''}"><td><input data-ocrc="${i}.rank" value="${esc(r.rank)}" style="width:54px"></td><td><input data-ocrc="${i}.produk" value="${esc(r.produk)}"></td><td><input data-ocrc="${i}.nilai" value="${esc(r.nilai || '')}"></td><td><input data-ocrc="${i}.status" value="${esc(r.status)}" placeholder="status"><input data-ocrc="${i}.alasan" value="${esc(r.alasan)}" placeholder="alasan penolakan"></td><td><button class=ib data-ocra="del:${i}">×</button></td></tr>`).join('')}</table><p class=muted>Baris kuning = angka/nama tampak janggal, periksa. Nama yang terbaca adalah <i>produk tayang</i>; ganti dengan nama penyedia bila perlu.</p><p><button class="btn p" data-ocra="use:replace">Pakai (ganti daftar peserta)</button> <button class=btn data-ocra="use:add">Tambahkan ke daftar</button> <a data-ocra="clear:0">Kosongkan</a></p>` : ''}</div>`;
 }
 { const o = FB.eval; FB.eval = () => o().replace('<h5>2 · Peserta & hasil evaluasi</h5>', '<h5>2 · Peserta & hasil evaluasi</h5>' + ocrBox() + `<div class=fld>${chk('papan', 'Tampilkan tabel “Papan Peringkat Kompetisi” di BA', true)}</div>`); }
-const _wire8 = wire;
-wire = function () {
-  _wire8(); const f = $('#fm'); if (!f || f._ocr) return; f._ocr = 1;
+onWire((f) => {
   f.addEventListener('change', (e) => { const x = e.target; if (x.dataset.ocrf !== undefined && x.files && x.files.length) { ocrFiles([...x.files]); x.value = ''; } });
   f.addEventListener('input', (e) => { const d = e.target.dataset.ocrc; if (!d) return; const [i, k] = d.split('.'); OCRQ[L.id].rows[+i][k] = k === 'nilai' ? num(e.target.value) : e.target.value; });
   f.addEventListener('click', (e) => { const b = e.target.closest('[data-ocra]'); if (!b) return; const [c, v] = b.dataset.ocra.split(':'), q = OCRQ[L.id];
     if (c === 'del') { q.rows.splice(+v, 1); rerender(); } else if (c === 'clear') { q.rows = []; q.msg = ''; rerender(); }
     else if (c === 'use') { const sel = f.querySelector('[data-ocri]'), k = sel ? +sel.value : 0, it = L.items[k]; const rows = q.rows.map(ocrToPes); it.pes = v === 'add' ? [...(it.pes || []), ...rows] : rows; it.pes.sort((a, b) => (+a.rank || 999) - (+b.rank || 999)); it.win = ''; q.rows = []; q.msg = `${rows.length} peserta dimasukkan.`; dirty(); rerender(); } });
-};
+});

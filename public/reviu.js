@@ -208,15 +208,10 @@ FB.bareviu = function () {
 };
 const _rl4 = renderLetter;
 renderLetter = function (l) { let h = _rl4(l); if (l.tpl === 'bareviu' && l.tambah) h = h.replace('<p>Demikian', `<p>${nl(l.tambah)}</p><p>Demikian`); return h; };
-const _nl4 = newLetter;
-newLetter = function (tpl, from) { const l = _nl4(tpl, from); if (tpl === 'bareviu' && !(from && from.tpl === 'bareviu')) { l.rvTemuan = []; l.rvDocs = {}; } return l; };
-const _ms4 = missing;
-missing = function () { const m = _ms4(); if (L.tpl === 'bareviu' && !angOf(L).length) m.push(['Anggota Pokja', '#angq']); return m; };
+onNewLetter((l, tpl, from) => { if (tpl === 'bareviu' && !(from && from.tpl === 'bareviu')) { l.rvTemuan = []; l.rvDocs = {}; } });
+onMissing((m) => { if (L.tpl === 'bareviu' && !angOf(L).length) m.push(['Anggota Pokja', '#angq']); });
 const rvSet = (k, h) => { const e = $('#rvs-' + k); if (e) e.innerHTML = h; };
-const _wire4 = wire;
-wire = function () {
-  _wire4();
-  const f = $('#fm'); if (!f || f._rv) return; f._rv = 1;
+onWire((f) => {
   f.addEventListener('change', async (e) => {
     const x = e.target;
     if (x.dataset.rvon !== undefined) { L.rvTemuan[+x.dataset.rvon].on = x.checked; rerender(); return; }
@@ -239,7 +234,7 @@ wire = function () {
     else if (c === 'copy') { const t = rvPlain(); (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(() => setSt('Ringkasan temuan disalin'), () => prompt('Salin teks ini:', t)); }
     else if (c === 'csv') { const q = (v) => '"' + String(v ?? '').replace(/"/g, '""') + '"', csv = ['No,Dokumen,Tingkat,Kategori,Temuan,Koreksi,Aktif', ...(L.rvTemuan || []).map((x, n) => [n + 1, RVS[x.doc] || x.doc, SEVL[x.sev] || '', x.kat || '', x.uraian, x.koreksi, x.on === false ? 'tidak' : 'ya'].map(q).join(','))].join('\r\n'); const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['\ufeff', csv], { type: 'text/csv' })); a.download = 'temuan-reviu-' + today() + '.csv'; a.click(); }
   });
-};
+});
 
 /* ---------- menjalankan pemindaian + pembacaan data paket + pelacakan temuan teratasi ---------- */
 const rvKey = (x) => x.doc + '|' + x.kat + '|' + nrm(x.uraian).slice(0, 70);

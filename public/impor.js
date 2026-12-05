@@ -32,7 +32,6 @@ function impDate(v) { v = impStr(v); if (!v) return ''; let m;
   if ((m = /^(\d{4})-(\d{1,2})-(\d{1,2})(?:[ T](\d{1,2}):(\d{2}))?/.exec(v))) return `${m[1]}-${m[2].padStart(2, '0')}-${m[3].padStart(2, '0')}T${(m[4] || '00').padStart(2, '0')}:${m[5] || '00'}`;
   if ((m = /^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4})(?:[ T](\d{1,2})[:.](\d{2}))?/.exec(v))) return `${m[3]}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}T${(m[4] || '00').padStart(2, '0')}:${m[5] || '00'}`; return ''; }
 const impPct = (v) => { v = impStr(v); if (!v) return ''; if (/%/.test(v)) return v; const n = dnum(v); if (!n) return v; return (n <= 1 ? +(n * 100).toFixed(4) : n).toLocaleString('id-ID', { maximumFractionDigits: 4 }) + '%'; };
-const impBool = (x) => x.gugur ? 'g' : x.menang ? 'm' : '';
 
 /* rows(array 2D) → { items:[{prov,wil,...,pes:[]}], warn:[], map } */
 function impParse(rows, p) {

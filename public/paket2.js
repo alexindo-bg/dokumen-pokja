@@ -46,18 +46,13 @@
 
   const _ol = openLetter;
   openLetter = function (l) { GS = null; if (!l || l.id !== (L && L.id)) flush(); return _ol(l); };
-  const _sh = shell;
-  shell = function () { flush(); return _sh.apply(this, arguments); };
+  onBefore('shell', () => flush());
 
   /* ---------- 2. ingatan per paket ---------- */
-  const _nl = newLetter;
-  newLetter = function (tpl, from) {
-    flush();
-    const l = _nl(tpl, from);
-    if (from && from.tpl === tpl) return l; // "Buat lagi" sudah menyalin seluruh isian
+  onNewLetter((l, tpl, from) => {
+    if (from && from.tpl === tpl) return; // "Buat lagi" sudah menyalin seluruh isian
     seed(l);
-    return l;
-  };
+  }, () => flush());
   function seed(l, onlyEmpty) {
     const src = inPkg(l.pid).filter((s) => s.id !== l.id);
     if (!src.length) return;
@@ -107,10 +102,7 @@ ${saved ? `<div class=bt><select data-pkmove><option value="">Pindahkan surat in
 <div class=auto>✓ Isian tersimpan otomatis. Membuka paket/jenis surat yang sama melanjutkan data terakhir.</div></div>`;
   };
 
-  const _wire = wire;
-  wire = function () {
-    _wire.apply(this, arguments);
-    const f = $('#fm'); if (!f || f._p2) return; f._p2 = 1;
+  onWire((f) => {
     const stop = (e) => { e.stopPropagation(); e.preventDefault(); };
     const gate = (e) => {
       const x = e.target; if (!x || !x.tagName) return;
@@ -130,7 +122,7 @@ ${saved ? `<div class=bt><select data-pkmove><option value="">Pindahkan surat in
       if (o) { flush(); const s = D.surat.find((x) => x.id === o.dataset.pkopen); if (s && s.id !== L.id) openLetter(clone(s)); }
       else if (a) again();
     });
-  };
+  });
 
   /* ---------- 4. Sampah: hapus surat yang tidak diperlukan (bisa dipulihkan) ---------- */
   const _NAVI = NAV.findIndex((x) => x[0] === 'set');
@@ -192,9 +184,7 @@ ${saved ? `<div class=bt><select data-pkmove><option value="">Pindahkan surat in
 <div class=fld><label>Ukuran isi</label><select data-k=fit><option value="" ${!L.fit ? 'selected' : ''}>Normal (mengalir ke halaman berikutnya)</option><option value=1 ${L.fit ? 'selected' : ''}>Muat 1 halaman (diperkecil otomatis)</option></select></div></div>
 <p class=muted id=fitnote style="margin:4px 0 0;font-size:11.5px">${L.fit ? 'Seluruh isi diperkecil agar muat 1 halaman; teks dan susunan tidak diubah.' : 'Penutup yang terpisah dari tanda tangan otomatis dipindah ke halaman yang sama dengan tanda tangan.'} Berlaku untuk pratinjau dan PDF.</p></section>`;
 
-  const _form = form;
-  form = function () {
-    _form.apply(this, arguments);
+  onAfter('form', () => { 
     document.querySelectorAll('#fm details.more').forEach((d) => { if (OPEN.has(dKey(d))) d.open = true; });
     (() => { // urutan mengikuti surat: Nomor & tanggal tepat setelah data paket, lalu nomori ulang bagian
       const f = document.getElementById('fm'); if (!f) return;
@@ -207,7 +197,7 @@ ${saved ? `<div class=bt><select data-pkmove><option value="">Pindahkan surat in
     const bar = document.querySelector('#fm .bar'); if (!bar) return;
     if (!document.getElementById('pgset')) bar.insertAdjacentHTML('beforebegin', pageSet());
     if (!bar.querySelector('#trb')) { const b = document.createElement('button'); b.className = 'btn'; b.id = 'trb'; b.style.cssText = 'color:#b42318;margin-left:auto'; b.innerHTML = (window.I3 ? I3('trash') : '🗑') + ' Hapus'; b.title = 'Pindahkan surat ini ke Sampah'; b.onclick = trashCurrent; bar.append(b); }
-  };
+  });
   const _prev = prev;
   prev = function () {
     _prev.apply(this, arguments);
@@ -218,15 +208,13 @@ ${saved ? `<div class=bt><select data-pkmove><option value="">Pindahkan surat in
     const t = document.createElement('a'); t.dataset.trash = a.dataset.o; t.textContent = 'Hapus'; t.style.cssText = 'margin-left:14px;color:#b42318;font-weight:700;font-size:12px'; box.append(t);
   });
   const _hl = homeList; homeList = function () { _hl.apply(this, arguments); addTrash(); };
-  const _pd = pktDetail; pktDetail = function () { _pd.apply(this, arguments); addTrash(); };
+  onAfter('pktDetail', () => addTrash());
   document.addEventListener('click', (e) => { const t = e.target.closest && e.target.closest('[data-trash]'); if (t) { e.preventDefault(); e.stopPropagation(); trash(t.dataset.trash); } }, true);
 
   // jumlah isi Sampah di menu samping
-  const _sh2 = shell;
-  shell = function () {
-    _sh2.apply(this, arguments);
+  onAfter('shell', () => { 
     const n = (D.sampah || []).length, a = document.querySelector('aside [data-v=sampah] .tx'); if (a && n) a.textContent = `Sampah (${n})`;
-  };
+  });
 
   /* ---------- 5. Paket → Monitoring: gabung per komoditi, dipisah per kabupaten ---------- */
   // Paket baru tidak lagi otomatis membuat paket Monitoring baru. Setelah paket diberi nama, muncul pilihan:
@@ -313,8 +301,7 @@ ${saved ? `<div class=bt><select data-pkmove><option value="">Pindahkan surat in
     };
   }
   const monLine = (p) => { const m = mOf(p); if (m) { const r = wOf(p); return `<span class=muted>Monitoring: ✓ ${esc(m.nama)}${r ? ` · wilayah ${esc(r.wil)}` : ''} · <a data-gomon=${m.id}>Buka</a></span>`; } return `<span class=muted>Monitoring: belum ada · <a data-mkmon=${p.id}>＋ Tambahkan ke Monitoring</a></span>`; };
-  const _pd5 = pktDetail;
-  pktDetail = function () { _pd5.apply(this, arguments); const p = D.paket.find((x) => x.id === curPk), h = document.querySelector('#main .head'); if (p && h && !document.getElementById('monl')) h.insertAdjacentHTML('afterend', `<div id=monl style="margin:-4px 0 10px;font-size:12.5px">${monLine(p)}</div>`); };
+  onAfter('pktDetail', () => { const p = D.paket.find((x) => x.id === curPk), h = document.querySelector('#main .head'); if (p && h && !document.getElementById('monl')) h.insertAdjacentHTML('afterend', `<div id=monl style="margin:-4px 0 10px;font-size:12.5px">${monLine(p)}</div>`); });
   document.addEventListener('click', (e) => {
     const g = e.target.closest && e.target.closest('[data-gomon]'), k = e.target.closest && e.target.closest('[data-mkmon]');
     if (g) { e.preventDefault(); flush(); curp = g.dataset.gomon; mq = mf = ''; mtab = 'tbl'; GS = null; view = 'mon'; shell(); }

@@ -220,13 +220,11 @@
   };
 
   // Menu samping: Register nomor
-  const _sh = shell;
-  shell = function () {
-    _sh.apply(this, arguments);
+  onAfter('shell', () => { 
     const nav = document.querySelector('aside nav'); if (!nav || nav.querySelector('[data-rgm]')) return;
     const a = document.createElement('a'); a.dataset.rgm = 1; a.innerHTML = '<i>№</i><span class=tx>Register Nomor</span>'; a.onclick = () => open(null);
     const sur = nav.querySelector('[data-v=surat]'); sur ? sur.after(a) : nav.append(a);
-  };
+  });
   window.regOpen = open;
   // Dipakai menu Sampah: lepas nomor surat yang dihapus (kembali jadi nomor siap pakai) / ambil lagi saat dipulihkan
   window.regFree = async (l) => {

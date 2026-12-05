@@ -292,9 +292,7 @@ FB.bareviu = function () {
     + sec(6, 'Nomor & tanggal', numBox('Tanggal BA'))
     + more('Lainnya — anggota Pokja, pemegang akun, teks tambahan, kertas', `${angPanel()}<div class=fld><label>Pokja pemegang akun katalog</label><select data-k=akun>${L.angs.map((a) => { const q = D.pokja.find((x) => x.id === a.id); return q ? `<option value="${q.id}" ${q.id === L.akun ? 'selected' : ''}>${esc(q.nama)}</option>` : ''; }).join('')}</select></div>${fx('tambah', 'Paragraf tambahan sebelum kalimat penutup (opsional)', { area: 1 })}${fxa('kegiatan', 'Nama paket pada BA', p.nama, { area: 1 })}${kertasBln()}`);
 };
-const _wire6 = wire;
-wire = function () {
-  _wire6(); const f = $('#fm'); if (!f || f._rv2) return; f._rv2 = 1;
+onWire((f) => {
   f.addEventListener('input', (e) => { const x = e.target, d = x.dataset;
     if (d.rvc) { (L.rvCat ||= {})[d.rvc] = x.value; prev(); } else if (d.rvr) { (L.rvRek ||= {})[d.rvr] = x.value; prev(); } else if (d.rvu) { (L.rvUr ||= {})[d.rvu] = x.value; prev(); }
     else if (d.rvx) { const [g, i, k] = d.rvx.split('.'); L.rvXtra[g][+i][k] = x.value; prev(); } });
@@ -306,6 +304,5 @@ wire = function () {
     else if (c === 'addx') { ((L.rvXtra ||= {})[i] ||= []).push({ uraian: '', catatan: '' }); rerender(); }
     else if (c === 'delx') { const [g, k] = i.split('.'); L.rvXtra[g].splice(+k, 1); rerender(); }
     else if (c === 'reset') { if (confirm('Hapus semua perubahan manual pada uraian, catatan, dan rekomendasi?')) { L.rvCat = {}; L.rvRek = {}; L.rvUr = {}; rerender(); } } });
-};
-const _nl7 = newLetter;
-newLetter = function (tpl, from) { const l = _nl7(tpl, from); if (tpl === 'bareviu' && !(from && from.tpl === 'bareviu')) { Object.assign(l, { rvNotes: {}, rvCat: {}, rvRek: {}, rvTidak: {}, rvHide: {}, rvHideItem: {}, rvUr: {}, rvXtra: {} }); } return l; };
+});
+onNewLetter((l, tpl, from) => { if (tpl === 'bareviu' && !(from && from.tpl === 'bareviu')) { Object.assign(l, { rvNotes: {}, rvCat: {}, rvRek: {}, rvTidak: {}, rvHide: {}, rvHideItem: {}, rvUr: {}, rvXtra: {} }); } });

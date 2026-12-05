@@ -71,11 +71,10 @@
     setTimeout(() => { f.contentWindow.focus(); f.contentWindow.print(); setTimeout(() => f.remove(), 4000); }, 300); }
   window.cetakMon = laporan;
 
-  const _home = homeView;
-  homeView = function () { _home.apply(this, arguments);
+  onAfter('homeView', () => { 
     const q = qsHtml(), anchor = document.querySelector('#main .pm') || document.querySelector('#main .sg');
     if (q && anchor) { anchor.insertAdjacentHTML('beforebegin', q); const st = steps(); document.querySelectorAll('[data-qs]').forEach((e) => (e.onclick = st[+e.dataset.qs][3])); const x = $('#qsx'); x && (x.onclick = () => { try { localStorage.setItem('qs_off', '1'); } catch {} document.querySelector('.qs').remove(); toast('Panel disembunyikan. Pintasan ? menampilkan bantuan.'); }); }
-    const h = document.querySelector('.pm h3'); if (h && !h.querySelector('.pp')) { h.insertAdjacentHTML('beforeend', '<span class=pp>⎙ Cetak laporan</span>'); h.querySelector('.pp').onclick = laporan; } };
+    const h = document.querySelector('.pm h3'); if (h && !h.querySelector('.pp')) { h.insertAdjacentHTML('beforeend', '<span class=pp>⎙ Cetak laporan</span>'); h.querySelector('.pp').onclick = laporan; } });
 
   /* ---------- Monitoring: tombol urungkan + toast setelah impor ---------- */
   const _md = monDetail; monDetail = function () { _md.apply(this, arguments);

@@ -65,3 +65,9 @@
 .fst a.need{border-color:#d92d20;background:#fef3f2}.fst a.need span{background:#d92d20}.fst a.need em{color:#b42318}
 .flg .ln i{background:rgba(217,45,32,.4);border-color:#d92d20}
 @keyframes fpulse{0%{box-shadow:0 0 0 0 rgba(217,45,32,.7)}100%{box-shadow:0 0 0 14px rgba(217,45,32,0)}}
+
+/* ---- v58: peringatan kewajaran isi & baris melebihi HPS ---- */
+.warn.chk{background:#fff8e6;border:1px solid #f0d27a;color:#6b4a00;margin-top:6px}
+.warn.chk ul{margin:4px 0 0;padding-left:18px}.warn.chk li{margin:2px 0}.warn.chk a{color:#8a5a00;text-decoration:underline;cursor:pointer}
+#fm .pc.over{border-color:#d92d20;background:#fff5f4}#fm .pc.over .pv{border-color:#d92d20;color:#b42318;font-weight:700}
+#fm .ovr{color:#b42318;font-weight:700;font-size:12px;white-space:nowrap}

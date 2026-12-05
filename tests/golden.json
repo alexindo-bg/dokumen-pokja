@@ -1,0 +1,100 @@
+{
+ "reviu": {
+  "form": "13afda2f704c",
+  "doc": "c51923eff23a",
+  "sheets": 1,
+  "pdf": 1,
+  "miss": [
+   "Nomor urut,[data-k=no]",
+   "Tanggal kegiatan,[data-k=tglKeg]"
+  ]
+ },
+ "bukti": {
+  "form": "914e390661cb",
+  "doc": "8302150982f9",
+  "sheets": 1,
+  "pdf": 1,
+  "miss": [
+   "Nomor urut,[data-k=no]",
+   "Tanggal pembuktian,[data-k=tglKeg]"
+  ]
+ },
+ "ubah": {
+  "form": "4f3f30e32e11",
+  "doc": "4e57999be877",
+  "sheets": 2,
+  "pdf": 2,
+  "miss": [
+   "Nomor urut,[data-k=no]",
+   "Perubahan 1,[data-p^=\"items.0.\"]"
+  ]
+ },
+ "eval": {
+  "form": "11c4f9313c5c",
+  "doc": "7fbad416976d",
+  "sheets": 2,
+  "pdf": 2,
+  "miss": [
+   "Nomor urut,[data-k=no]",
+   "Peserta & nilai,[data-p^=\"items.0.pes\"]"
+  ]
+ },
+ "batal": {
+  "form": "00773d0e3647",
+  "doc": "6ef4fbd33fbf",
+  "sheets": 2,
+  "pdf": 2,
+  "miss": [
+   "Nomor urut,[data-k=no]",
+   "Alasan pembatalan,.chs"
+  ]
+ },
+ "lap": {
+  "form": "c810d70cb910",
+  "doc": "0d14e0012f0d",
+  "sheets": 3,
+  "pdf": 3,
+  "miss": [
+   "Nomor urut,[data-k=no]",
+   "Penayangan mulai,[data-k=mulai]",
+   "Penayangan selesai,[data-k=selesai]"
+  ]
+ },
+ "dmk": {
+  "form": "abcf3a057653",
+  "doc": "98e56f137556",
+  "sheets": 5,
+  "pdf": 5,
+  "miss": []
+ },
+ "nego": {
+  "form": "1d4e0a25c4a3",
+  "doc": "0f3b8ff7c16b",
+  "sheets": 2,
+  "pdf": 2,
+  "miss": [
+   "Nomor urut,[data-k=no]",
+   "Penyedia negosiasi,[data-k=prov]",
+   "Produk & harga negosiasi,[data-p^=\"prods2.\"]"
+  ]
+ },
+ "bareviu": {
+  "form": "48052346bc50",
+  "doc": "76b206f0bf42",
+  "sheets": 5,
+  "pdf": 5,
+  "miss": [
+   "Nomor urut,[data-k=no]"
+  ]
+ },
+ "bakla": {
+  "form": "a46d69aedb59",
+  "doc": "c7b407afb4b8",
+  "sheets": 2,
+  "pdf": 2,
+  "miss": [
+   "Nomor urut,[data-k=no]",
+   "Hasil klarifikasi,[data-p^=\"hasil.\"]"
+  ]
+ }
+}

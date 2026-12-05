@@ -6,14 +6,12 @@ setMode(MODE);
 try { if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {}); } catch {}
 
 /* ---------- tombol mode gelap di topbar ---------- */
-const _shell1 = shell;
-shell = function () {
-  _shell1();
+onAfter('shell', () => { 
   const b = $('#bell'); if (!b || !b.parentElement) return;
   b.insertAdjacentHTML('beforebegin', `<button class=tbtn id=mdb title="Mode terang/gelap">${MODE === 'gelap' ? '☀' : '☾'}</button><button class=tbtn id=ckb title="Palet perintah (Ctrl+K)">⌘</button>`);
   $('#mdb').onclick = () => { setMode(MODE === 'gelap' ? 'terang' : 'gelap'); shell(); };
   $('#ckb').onclick = () => cmdk();
-};
+});
 
 /* ---------- palet perintah Ctrl+K ---------- */
 function cmdItems() {
@@ -61,13 +59,11 @@ function exportWord() {
   const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['\ufeff', html], { type: 'application/msword' })); a.download = judul(L) + '.doc'; a.click(); setSt('Word diunduh');
 }
 let ZM = 1;
-const _form2 = form;
-form = function () {
-  _form2();
+onAfter('form', () => { 
   const b = $('#fm') && $('#fm').querySelector('.bar'); if (!b) return;
   b.insertAdjacentHTML('beforeend', '<button class=btn id=wd title="Unduh sebagai Word (.doc)">Word</button><button class=btn id=pt title="Cetak (Ctrl+P)">Cetak</button>');
   $('#wd').onclick = exportWord; $('#pt').onclick = doPdf;
-};
+});
 const _prev2 = prev;
 prev = function () {
   _prev2();
@@ -119,12 +115,10 @@ const _pCad2 = pCad;
 pCad = function (el) { _pCad2(el); const b = $('#dl'); if (b) b.addEventListener('click', () => { try { localStorage.setItem('bk', String(Date.now())); } catch {} }); };
 
 /* ---------- riwayat paket: kelengkapan dokumen + duplikasi paket ---------- */
-const _pktDetail2 = pktDetail;
-pktDetail = function () {
-  _pktDetail2();
+onAfter('pktDetail', () => { 
   const p = D.paket.find((x) => x.id === curPk); if (!p) return; const I = pktInfo(p.id), has = (t) => I.ls.some((s) => s.tpl === t);
   const ck = [['Dokumen mini kompetisi', has('dmk')], ['Undangan reviu', has('reviu')], ['BA perubahan paket', has('ubah'), 1], ['BA hasil evaluasi', has('eval')], ['BA negosiasi harga', has('nego'), 1], ['Undangan pembuktian', has('bukti')], ['BA hasil klarifikasi', has('bakla'), 1], ['Laporan hasil pemilihan', has('lap')], ['Data paket lengkap (HPS, ST, RUP)', !!(num(p.hps) && p.stNo && p.rup)]];
   const req = ck.filter((x) => !x[2]), pc = Math.round((req.filter((x) => x[1]).length / req.length) * 100);
   $('#main').insertAdjacentHTML('beforeend', `<div class=card style="margin-top:16px"><div style="display:flex;gap:20px;align-items:center;flex-wrap:wrap"><div class=ring style="--v:${pc}"><b>${pc}%</b></div><div style="flex:1;min-width:260px"><h3 style="margin-bottom:8px">Kelengkapan dokumen paket</h3><div class=ckl>${ck.map(([n, ok, opt]) => `<span class="${ok ? 'ok' : 'no'}">${ok ? '✓' : '○'} ${n}${opt ? ' <small>(bila perlu)</small>' : ''}</span>`).join('')}</div></div><button class=btn id=dup>Duplikat paket</button></div></div>`);
   $('#dup').onclick = () => { const c = { ...clone(p), id: uid(), nama: p.nama + ' (salinan)' }; D.paket.push(c); dirty(); curPk = c.id; shell(); };
-};
+});

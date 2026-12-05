@@ -30,8 +30,8 @@ function bkInit(l) {
   l.hasil ??= [{ judul: '', isi: '' }];
   l.fotos ??= []; l.tim ??= '';
 }
-{ const _nl = newLetter; newLetter = function (tpl, from) { const l = _nl(tpl, from); if (tpl === 'bakla') bkInit(l); return l; }; }
-{ const _ms = missing; missing = function () { const m = _ms(); if (L.tpl === 'bakla') { if (!L.kepada) m.push(['Nama penyedia', '[data-k=kepada]']); if (!L.tglKeg) m.push(['Tanggal klarifikasi', '[data-k=tglKeg]']); if (!(L.hasil || []).some((x) => (x.judul || '').trim() || (x.isi || '').trim())) m.push(['Hasil klarifikasi', '[data-p^="hasil."]']); if (!angOf(L).length) m.push(['Anggota Pokja', '#angq']); } return m; }; }
+onNewLetter((l, tpl) => { if (tpl === 'bakla') bkInit(l); });
+onMissing((m) => { if (L.tpl === 'bakla') { if (!L.kepada) m.push(['Nama penyedia', '[data-k=kepada]']); if (!L.tglKeg) m.push(['Tanggal klarifikasi', '[data-k=tglKeg]']); if (!(L.hasil || []).some((x) => (x.judul || '').trim() || (x.isi || '').trim())) m.push(['Hasil klarifikasi', '[data-p^="hasil."]']); if (!angOf(L).length) m.push(['Anggota Pokja', '#angq']); } });
 
 /* ---------- dokumen ---------- */
 const bkTitle = (l) => l.judulBA || (bkDar(l) ? 'BERITA ACARA PEMBUKTIAN DAN KLARIFIKASI\nMINI KOMPETISI PADA PENGADAAN BARANG' : 'BERITA ACARA KLARIFIKASI TEKNIS');
@@ -94,8 +94,7 @@ FB.bakla = function () {
 };
 
 const bkImg = (file) => new Promise((ok) => { const r = new FileReader(); r.onerror = () => ok(''); r.onload = () => { const im = new Image(); im.onerror = () => ok(''); im.onload = () => { const k = Math.min(1, 1000 / Math.max(im.width, im.height)), c = document.createElement('canvas'); c.width = Math.round(im.width * k); c.height = Math.round(im.height * k); c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); ok(c.toDataURL('image/jpeg', 0.75)); }; im.src = r.result; }; r.readAsDataURL(file); });
-{ const _w = wire; wire = function () {
-  _w(); const f = $('#fm'); if (!f || f._bk) return; f._bk = 1;
+onWire((f) => {
   f.addEventListener('click', (e) => { const x = e.target.closest('[data-bk]'); if (!x) return; const [c, i] = x.dataset.bk.split(':');
     if (c === 'hadd') L.hadir.push({ nama: '', jabatan: '', kontak: '', email: '', alamat: '' });
     else if (c === 'hrm' && L.hadir.length > 1) L.hadir.splice(+i, 1);
@@ -105,4 +104,4 @@ const bkImg = (file) => new Promise((ok) => { const r = new FileReader(); r.oner
     else if (c === 'frm') L.fotos.splice(+i, 1);
     else return; rerender(); });
   f.addEventListener('change', async (e) => { const x = e.target; if (!x.dataset || x.dataset.bkfoto === undefined) return; const fs = [...x.files].slice(0, Math.max(0, 8 - (L.fotos || []).length)); for (const fl0 of fs) { const src = await bkImg(fl0); if (src) (L.fotos ||= []).push({ src, cap: '' }); } rerender(); });
-}; }
+});

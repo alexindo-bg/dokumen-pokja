@@ -162,31 +162,11 @@ async function start() {
   shell();
 }
 let hq = '';
-function shell() {
-  const ini = (U.name || '?').split(/\s+/).map((w) => w[0]).slice(0, 2).join('').toUpperCase();
-  const nav = [['home', 'Beranda', '⌂'], ['surat', 'Buat Surat', '✎'], ['mon', 'Monitoring', '◔'], ['drv', 'Dokumen Drive', '☁'], ['set', 'Pengaturan', '⚙']];
-  $('#app').innerHTML = `<div class="frame ${localStorage.getItem('col') === '1' ? 'col' : ''}"><aside class=noprint><div class=brand><span class=lg></span><span class=tx>Dokumen Pokja</span><a id=cl title="Ciutkan / lebarkan sidebar">‹</a></div><button class=up id=nw><span class=tx>Buat Surat Baru</span><i class=pl>+</i></button>
-  <nav>${nav.map(([k, n, c]) => `<a data-v=${k} class="${view === k ? 'on' : ''}"><i>${c}</i><span class=tx>${n}</span></a>`).join('')}</nav>
-  <h6 class=tx>PAKET</h6><nav>${D.paket.slice(0, 8).map((p) => `<a data-pk=${p.id}><i class=dot></i><span class=cl>${esc(p.nama)}</span></a>`).join('') || '<small>Belum ada paket</small>'}</nav>
-  <div class=sp></div><small id=st></small><a id=out><i>⇥</i><span class=tx>Keluar (${esc(U.name.split(' ')[0])})</span></a></aside>
-  <section class=body><main class=main id=main></main></section></div>`;
-  document.querySelectorAll('aside [data-v]').forEach((a) => (a.onclick = () => { view = a.dataset.v; shell(); }));
-  document.querySelectorAll('aside [data-pk]').forEach((a) => (a.onclick = () => { pe = a.dataset.pk; tab = 'paket'; view = 'set'; shell(); }));
-  $('#nw').onclick = () => openLetter(newLetter(L?.tpl || 'reviu', { pid: L?.pid }));
-  $('#cl').onclick = () => { localStorage.setItem('col', localStorage.getItem('col') === '1' ? '0' : '1'); shell(); };
-  $('#out').onclick = async () => { await api('auth?a=logout', 'POST'); U = null; authView(); };
-  ({ home: homeView, surat: suratView, mon: monView, drv: driveView, set: setView })[view]();
-}
 function openLetter(l) { L = l; view = 'surat'; shell(); }
 function homeList() {
   const q = hq.toLowerCase(), rec = D.surat.slice().sort((a, b) => b.ts - a.ts).filter((s) => !q || (judul(s) + ' ' + s.no).toLowerCase().includes(q)).slice(0, 30);
   $('#rc').innerHTML = `<table class=ft><tr><th>NAMA</th><th>PAKET</th><th>TANGGAL</th><th>OLEH</th><th></th></tr>${rec.map((s) => `<tr><td><i class=fi>${TPL[s.tpl].i}</i>${esc(TPL[s.tpl].n)}${s.no ? ' · ' + s.no : ''}</td><td class=m>${esc((paketOf(s) || {}).nama || '')}</td><td class=m>${tgl(s.tgl)}</td><td class=m>${esc(s.by || '')}</td><td class=r><a data-o=${s.id}>Buka</a><a data-c=${s.id}>Buat lagi</a></td></tr>`).join('') || '<tr><td colspan=5 class=m>Belum ada surat.</td></tr>'}</table>`;
   $('#rc').onclick = (e) => { const o = e.target.dataset.o, c = e.target.dataset.c; if (o) openLetter(JSON.parse(JSON.stringify(D.surat.find((x) => x.id === o)))); if (c) { const x = D.surat.find((y) => y.id === c); openLetter(newLetter(x.tpl, x)); } };
-}
-function homeView() {
-  $('#main').innerHTML = `<div class=head><h1>Beranda</h1><input id=gq placeholder="Cari surat atau paket…" value="${esc(hq)}" style="max-width:320px;margin-left:auto"></div><h6>AKSES CEPAT</h6><div class=cards>${KEYS.map((k, n) => `<div class="cd ${n === 0 ? 'hot' : ''}" data-n=${k}><i class=ic>${TPL[k].i}</i><b>${TPL[k].n}</b><small>${TPL[k].d}</small></div>`).join('')}</div><h6 style="margin-top:30px">SEMUA SURAT</h6><div id=rc></div>`;
-  homeList(); $('#gq').oninput = (e) => { hq = e.target.value; homeList(); };
-  document.querySelectorAll('#main [data-n]').forEach((b) => (b.onclick = () => openLetter(newLetter(b.dataset.n, { pid: L?.pid }))));
 }
 function monSites() {
   const embed = (v) => ((String(v).match(/src=["']([^"']+)/) || [0, v])[1] || '').trim();
@@ -426,7 +406,7 @@ const R = {
   dmk(l, p, v) {
     let k = 1, open = false, o = '';
     const close = () => { if (open) { o += '</ol>'; open = false; } };
-    const H1 = (no, t) => `<h4 class=mh><span class=mn>${no}</span><span class=mtt>${t}</span></h4>`, H2 = (no, t) => `<h4 class=sh><span class=mn>${no}</span><span class=mtt>${t}</span></h4>`;
+    const H2 = (no, t) => `<h4 class=sh><span class=mn>${no}</span><span class=mtt>${t}</span></h4>`;
     for (const raw of String(tx('dmkIsi')).split('\n')) {
       const t = raw.trim(); if (!t) continue;
       if (t.startsWith('# ')) { close(); o += H2(String.fromCharCode(65 + k++) + '.', esc(t.slice(2))); }
@@ -480,7 +460,7 @@ const pullEval = () => { const e = lastOf(L.pid, 'eval'); if (e) { const it = no
 const pesBlock = (x, w) => {
   const ev = lastOf(L.pid, 'eval'), man = L.pesMode ? L.pesMode === 'man' : !ev, n = x.pes.filter((q) => (q.nama || '').trim()).length || x.pes.length;
   const head = `<div class="fld src"><label>Sumber daftar peserta</label>${srcSeg('pesm:auto', 'pesm:man', man, 'Dari BA Hasil Evaluasi', 'Isi sendiri')}<p class=srch>${man ? 'Tempel papan peringkat (Ctrl+V) atau isi peserta satu per satu.' : ev ? `Diambil dari BA Hasil Evaluasi No. ${esc(nomor(ev))}. Pilih “Isi sendiri” untuk mengubah.` : 'Belum ada BA Hasil Evaluasi di paket ini — pilih “Isi sendiri”.'}</p></div>`;
-  const list = man ? `<textarea class=paste data-paste="pes" placeholder="Tempel papan peringkat (Ctrl+V)"></textarea>${pesEd('pes', 'win')}` : `<div class="pcl${x.pes.length > 6 ? ' scr' : ''}">${x.pes.map((q, i) => `<div class="pc ${q === w ? 'win' : q.st && q.st !== 'Memenuhi' ? 'bad' : ''}"><div class=pcs><span class=n>${i + 1}</span><span class=pnm>${esc(q.nama)}</span><small class=muted>${q.nilai ? esc(rp(q.nilai)) : ''}</small><small>${esc(q.st || '')}</small>${q === w ? '<b style="color:#d99a00">★</b>' : ''}</div></div>`).join('')}</div>`;
+  const list = man ? `<textarea class=paste data-paste="pes" placeholder="Tempel papan peringkat (Ctrl+V)"></textarea>${pesEd('pes', 'win')}` : `<div class="pcl${x.pes.length > 6 ? ' scr' : ''}">${x.pes.map((q, i) => `<div class="pc ${q === w ? 'win' : q.st && q.st !== 'Memenuhi' ? 'bad' : ''}"><div class=pcs><span class=n>${i + 1}</span><span class=pnm>${esc(q.nama)}</span><small class=muted>${q.nilai ? esc(rp(q.nilai)) : ''}</small>${num(q.nilai) > num((paketOf(L) || {}).hps) && num((paketOf(L) || {}).hps) ? '<small class=ovr>&gt; HPS</small>' : ''}<small>${esc(q.st || '')}</small>${q === w ? '<b style="color:#d99a00">★</b>' : ''}</div></div>`).join('')}</div>`;
   return head + `<p class=muted><b>${x.pes.length} peserta</b>${w ? ' · pemenang ' + esc(w.nama) : ''}</p>` + list + cntFld('jmlMode', 'jmlPes', n, 'Jumlah peserta kompetisi (poin C no. 3)') + (w ? fxa('pemNama', 'Pemenang (tampil di laporan)', w.nama) : '<div class=fld><label>Pemenang</label><div class=srcv>Tidak ada pemenang (GAGAL)</div></div>');
 };
 let numInfo = () => { const y = yr(L), lt = lastNo(y), nx = nextNo(y), dup = !TPL[L.tpl].nonum && L.no && numbered(y).some((s) => s.id !== L.id && +s.no === +L.no); return `Nomor: <b>${nomor(L)}</b>${lt ? ` · terakhir di aplikasi (${y}): <b>${lt.no}</b> <span class=m>${esc(TPL[lt.tpl].n)}, ${tgl(lt.tgl)}, ${esc(lt.by || '')}</span> <a data-q="no=${nx}">Pakai ${nx}</a>` : ` <a data-q="no=${nx}">Pakai ${nx}</a>`}${dup ? '<br><span class=err>Nomor ini sudah dipakai surat lain pada tahun yang sama.</span>' : ''}`; };
@@ -497,8 +477,8 @@ const KET_PRE = ['Memenuhi Syarat', 'Tidak Memenuhi Syarat', 'Penawaran Kalah', 
 const KET_DEF = { Memenuhi: 'Memenuhi Syarat', 'Tidak Memenuhi': 'Tidak Memenuhi Syarat', Gugur: 'Gugur' };
 const pesEd = (path, wp) => {
   const pes = getP(L, path) || [], win = getP(L, wp), W = winnerOf(pes, win), open = (UI.pOpen ||= {}), dl = 'ketdl_' + path.replace(/\W/g, '_'), ok = pes.filter((x) => x.st === 'Memenuhi').length;
-  const rows = pes.map((x, i) => { const k = path + '|' + i, o = !!open[k], isW = W === x, cls = isW ? ' win' : x.st && x.st !== 'Memenuhi' ? ' bad' : '';
-    return `<div class="pc${cls}${o ? ' open' : ''}"><div class=pc1><span class=n>${i + 1}</span><input class=pn data-p="${path}.${i}.nama" value="${esc(x.nama)}" placeholder="Nama peserta"><input class=pv data-p="${path}.${i}.nilai" value="${esc(x.nilai || '')}" placeholder="Nilai (angka)" inputmode=numeric><select class=ps data-p="${path}.${i}.st">${STP.map((t) => `<option ${t === x.st ? 'selected' : ''}>${t}</option>`).join('')}</select><button class="ib pw${isW ? ' on' : ''}" title="${isW ? 'Pemenang (klik untuk otomatis)' : 'Jadikan pemenang'}" data-act="pwin:${wp}|${i}">★</button><button class="ib" title="Keterangan / urutan / hapus" data-act="pex:${k}">${o ? '▴' : '▾'}</button></div>${o ? `<div class=pc2><input data-p="${path}.${i}.ket" list="${dl}" value="${esc(x.ket)}" placeholder="Keterangan (pilih atau ketik)"><button class=ib data-act="pup:${path}|${i}" ${i ? '' : 'disabled'} title="Naikkan">↑</button><button class=ib data-act="pdn:${path}|${i}" ${i < pes.length - 1 ? '' : 'disabled'} title="Turunkan">↓</button><button class=ib data-act="prm:${path}|${i}" title="Hapus">×</button><small class=muted data-hint="${path}.${i}"></small></div>` : ''}</div>`; }).join('');
+  const hp = num((paketOf(L) || {}).hps), rows = pes.map((x, i) => { const k = path + '|' + i, o = !!open[k], isW = W === x, over = hp && num(x.nilai) > hp, cls = (isW ? ' win' : x.st && x.st !== 'Memenuhi' ? ' bad' : '') + (over ? ' over' : '');
+    return `<div class="pc${cls}${o ? ' open' : ''}"><div class=pc1><span class=n>${i + 1}</span><input class=pn data-p="${path}.${i}.nama" value="${esc(x.nama)}" placeholder="Nama peserta"><input class=pv data-p="${path}.${i}.nilai" value="${esc(x.nilai || '')}" placeholder="Nilai (angka)" inputmode=numeric ${over ? 'title="Melebihi HPS"' : ''}><select class=ps data-p="${path}.${i}.st">${STP.map((t) => `<option ${t === x.st ? 'selected' : ''}>${t}</option>`).join('')}</select><button class="ib pw${isW ? ' on' : ''}" title="${isW ? 'Pemenang (klik untuk otomatis)' : 'Jadikan pemenang'}" data-act="pwin:${wp}|${i}">★</button><button class="ib" title="Keterangan / urutan / hapus" data-act="pex:${k}">${o ? '▴' : '▾'}</button></div>${o ? `<div class=pc2><input data-p="${path}.${i}.ket" list="${dl}" value="${esc(x.ket)}" placeholder="Keterangan (pilih atau ketik)"><button class=ib data-act="pup:${path}|${i}" ${i ? '' : 'disabled'} title="Naikkan">↑</button><button class=ib data-act="pdn:${path}|${i}" ${i < pes.length - 1 ? '' : 'disabled'} title="Turunkan">↓</button><button class=ib data-act="prm:${path}|${i}" title="Hapus">×</button><small class=muted data-hint="${path}.${i}"></small></div>` : ''}</div>`; }).join('');
   return `<datalist id="${dl}">${KET_PRE.map((t) => `<option value="${esc(t)}">`).join('')}</datalist>
 <div class=pbar><span class=muted><b>${pes.length}</b> peserta · ${ok} memenuhi${win === 'gagal' ? ' · <b>GAGAL</b>' : W ? ' · pemenang: <b>' + esc(W.nama || '(tanpa nama)') + '</b>' : ''}</span><span class=pbs><a data-act="pexall:${path}|1">Buka semua</a><a data-act="pexall:${path}|0">Tutup</a></span></div>
 <div class="pes pcl${pes.length > 6 ? ' scr' : ''}">${rows || '<p class=muted style="margin:6px 2px">Belum ada peserta. Tempel papan peringkat atau klik “+ Peserta”.</p>'}</div>
@@ -517,7 +497,8 @@ function missing() {
   if (['ubah', 'eval', 'batal', 'lap'].includes(t)) need(angOf(L).length, 'Anggota Pokja', '#angq');
   return m;
 }
-const warnHtml = () => { const m = missing(); return m.length ? `<div class=warn><b>${m.length} isian lagi:</b> ${m.map(([lb, s]) => `<a data-fz='${esc(s)}'>${lb}</a>`).join(' ')}</div>` : '<div class="warn ok">Semua isian wajib sudah terisi ✓</div>'; };
+const checks = () => { const c = []; HOOK.check.forEach((fn) => { try { fn((t, sel) => c.push([t, sel || '.sec']), L); } catch { /* pemeriksaan tidak boleh merusak form */ } }); return c; };
+const warnHtml = () => { const m = missing(), c = checks(); return (m.length ? `<div class=warn><b>${m.length} isian lagi:</b> ${m.map(([lb, s]) => `<a data-fz='${esc(s)}'>${lb}</a>`).join(' ')}</div>` : '<div class="warn ok">Semua isian wajib sudah terisi ✓</div>') + (c.length ? `<div class="warn chk"><b>Perlu dicek (${c.length}):</b><ul>${c.map(([t, s]) => `<li><a data-fz='${esc(s)}'>${esc(t)}</a></li>`).join('')}</ul></div>` : ''); };
 const PRE = [['Spek + HPS (konsolidasi)', ['Spesifikasi Teknis', 'HPS'], true], ['KAK', ['KAK'], false], ['Spek, KAK & HPS', ['Spesifikasi Teknis', 'KAK', 'HPS'], true], ['Semua dokumen', DOKS, true]];
 const quick = (k, arr) => `<div class=qk>${arr.map(([n, v]) => `<a data-q="${k}=${v}">${n}</a>`).join('')}</div>`;
 const FB = {
@@ -580,6 +561,26 @@ function form() {
 function fromPaket() {
   if (L.tpl === 'bukti' && !L.kepada) { const e = lastOf(L.pid, 'eval'), w = e && winnerOf(itemsPes(norm(e)), e.items[0].win); if (w) L.kepada = w.nama; }
   if (L.tpl === 'lap' && L.pesMode !== 'man') pullEval();
+}
+/* ---- Titik sambung (hook) ----
+   Ekstensi mendaftar di sini; fungsi inti dibungkus SEKALI saja (bukan dibungkus berlapis-lapis oleh tiap berkas).
+   onWire(f => …)            : pasang event listener pada #fm, dijalankan sekali per elemen form
+   onNewLetter(post, pre?)   : post(l, tpl, from) menyiapkan surat baru; pre(tpl, from) dijalankan sebelum dibuat
+   onMissing((daftar, L) => …): tambah isian wajib khusus jenis surat
+   onCheck((tambah, L) => …) : peringatan kewajaran isi (tidak memblokir), tampil di “Perlu dicek”
+   onBefore(nama, fn) / onAfter(nama, fn): nama ∈ form | shell | pktDetail | homeView */
+const HOOK = { wire: [], newLetter: [], preNewLetter: [], missing: [], check: [], before: { form: [], shell: [], pktDetail: [], homeView: [] }, after: { form: [], shell: [], pktDetail: [], homeView: [] } };
+const onWire = (fn) => { HOOK.wire.push(fn); };
+const onNewLetter = (post, pre) => { HOOK.newLetter.push(post); if (pre) HOOK.preNewLetter.push(pre); };
+const onMissing = (fn) => { HOOK.missing.push(fn); };
+const onCheck = (fn) => { HOOK.check.push(fn); };               // fn(tambah, L): tambah(teks, selektorField) untuk peringatan kewajaran isi
+const onBefore = (name, fn) => { HOOK.before[name].push(fn); };   // sebelum form/shell/pktDetail/homeView dirender
+const onAfter = (name, fn) => { HOOK.after[name].push(fn); };     // sesudah dirender: tambah/ubah DOM
+{
+  const w0 = wire, n0 = newLetter, m0 = missing;
+  wire = function () { w0(); const f = $('#fm'); if (!f) return; HOOK.wire.forEach((fn, i) => { const k = '_h' + i; if (!f[k]) { f[k] = 1; fn(f); } }); };
+  newLetter = function (tpl, from) { HOOK.preNewLetter.forEach((fn) => fn(tpl, from)); const l = n0(tpl, from); HOOK.newLetter.forEach((fn) => fn(l, tpl, from)); return l; };
+  missing = function () { const m = m0(); HOOK.missing.forEach((fn) => fn(m, L)); return m; };
 }
 function wire() {
   const f = $('#fm');
