@@ -320,6 +320,7 @@ const rowsPaket = (l, p, extra = []) => kv([['Nama Paket Kompetisi', esc(l.kegia
 /* ===== layar Surat ===== */
 const fh = (o, [k, l, t = 'text', op]) => {
   const v = o[k] ?? '', a = `data-k="${k}"`;
+  if (t === 'hpsbox') return `<div class=sp2>${hpsBox(o)}</div>`;
   if (t === 'area') return `<label>${l}</label><textarea ${a}>${esc(v)}</textarea>`;
   if (t === 'sel') return `<label>${l}</label><select ${a}>${op.map((x) => `<option ${x === v ? 'selected' : ''}>${esc(x)}</option>`).join('')}</select>`;
   if (t === 'chk') return `<label style="display:flex;gap:8px;align-items:center"><input type=checkbox style="width:auto" ${a} ${v ? 'checked' : ''}>${l}</label>`;
@@ -567,20 +568,23 @@ function fromPaket() {
    onWire(f => …)            : pasang event listener pada #fm, dijalankan sekali per elemen form
    onNewLetter(post, pre?)   : post(l, tpl, from) menyiapkan surat baru; pre(tpl, from) dijalankan sebelum dibuat
    onMissing((daftar, L) => …): tambah isian wajib khusus jenis surat
+   onDirty(() => …)          : sinkronisasi data setiap ada perubahan (mis. paket ↔ Monitoring)
    onCheck((tambah, L) => …) : peringatan kewajaran isi (tidak memblokir), tampil di “Perlu dicek”
    onBefore(nama, fn) / onAfter(nama, fn): nama ∈ form | shell | pktDetail | homeView */
-const HOOK = { wire: [], newLetter: [], preNewLetter: [], missing: [], check: [], before: { form: [], shell: [], pktDetail: [], homeView: [] }, after: { form: [], shell: [], pktDetail: [], homeView: [] } };
+const HOOK = { wire: [], newLetter: [], preNewLetter: [], missing: [], check: [], dirty: [], before: { form: [], shell: [], pktDetail: [], homeView: [] }, after: { form: [], shell: [], pktDetail: [], homeView: [] } };
 const onWire = (fn) => { HOOK.wire.push(fn); };
 const onNewLetter = (post, pre) => { HOOK.newLetter.push(post); if (pre) HOOK.preNewLetter.push(pre); };
 const onMissing = (fn) => { HOOK.missing.push(fn); };
+const onDirty = (fn) => { HOOK.dirty.push(fn); };               // dijalankan setiap data berubah (sebelum disimpan)
 const onCheck = (fn) => { HOOK.check.push(fn); };               // fn(tambah, L): tambah(teks, selektorField) untuk peringatan kewajaran isi
 const onBefore = (name, fn) => { HOOK.before[name].push(fn); };   // sebelum form/shell/pktDetail/homeView dirender
 const onAfter = (name, fn) => { HOOK.after[name].push(fn); };     // sesudah dirender: tambah/ubah DOM
 {
-  const w0 = wire, n0 = newLetter, m0 = missing;
+  const w0 = wire, n0 = newLetter, m0 = missing, d0 = dirty;
   wire = function () { w0(); const f = $('#fm'); if (!f) return; HOOK.wire.forEach((fn, i) => { const k = '_h' + i; if (!f[k]) { f[k] = 1; fn(f); } }); };
   newLetter = function (tpl, from) { HOOK.preNewLetter.forEach((fn) => fn(tpl, from)); const l = n0(tpl, from); HOOK.newLetter.forEach((fn) => fn(l, tpl, from)); return l; };
   missing = function () { const m = m0(); HOOK.missing.forEach((fn) => fn(m, L)); return m; };
+  dirty = function (...a) { HOOK.dirty.forEach((fn) => { try { fn(); } catch { /* sinkronisasi tidak boleh menggagalkan penyimpanan */ } }); return d0.apply(this, a); };
 }
 function wire() {
   const f = $('#fm');
@@ -710,7 +714,7 @@ function pPokja(el) {
     }
     const d = e.target.dataset.d; if (d && confirm('Hapus anggota ini?')) { D.pokja = D.pokja.filter((p) => p.id !== d); dirty(); pPokja(el); } };
 }
-const PF = [['nama', 'Nama paket'], ['rup', 'Kode RUP'], ['satker', 'Satuan kerja'], ['instansi', 'Instansi'], ['pagu', 'Nilai pagu (angka)'], ['hps', 'Nilai HPS (angka)'], ['sumber', 'Sumber dana'], ['lokasi', 'Lokasi pekerjaan'], ['waktu', 'Waktu pelaksanaan / tgl. penyelesaian', 'date'], ['metode', 'Metode', 'sel', ['Itemized', 'Total']], ['jenis', 'Jenis pengadaan'], ['tahun', 'Tahun anggaran'], ['stNo', 'Nomor surat tugas'], ['stTgl', 'Tanggal surat tugas', 'date'], ['pejabatST', 'Pejabat penerbit ST'], ['ppk', 'Pejabat Pembuat Komitmen (tujuan surat)']];
+const PF = [['nama', 'Nama paket'], ['rup', 'Kode RUP'], ['satker', 'Satuan kerja'], ['instansi', 'Instansi'], ['pagu', 'Nilai pagu (angka)'], ['hps', 'HPS produk, jumlah & satuan', 'hpsbox'], ['sumber', 'Sumber dana'], ['lokasi', 'Lokasi pekerjaan'], ['waktu', 'Waktu pelaksanaan / tgl. penyelesaian', 'date'], ['metode', 'Metode', 'sel', ['Itemized', 'Total']], ['jenis', 'Jenis pengadaan'], ['tahun', 'Tahun anggaran'], ['stNo', 'Nomor surat tugas'], ['stTgl', 'Tanggal surat tugas', 'date'], ['pejabatST', 'Pejabat penerbit ST'], ['ppk', 'Pejabat Pembuat Komitmen (tujuan surat)']];
 let pe = null;
 function pPaket(el) {
   const p = D.paket.find((x) => x.id === pe);
@@ -772,7 +776,7 @@ const PC = ['#7c3aed', '#0d9488', '#d97706', '#2563eb', '#db2777'];
 const pcol = (p) => { let h = 0; for (const c of p || '') h = (h * 31 + c.charCodeAt(0)) % PC.length; return PC[h]; };
 const mapUrl = (r) => r.peta || 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent((r.wil || '') + ' ' + (r.prov || ''));
 const JENIS = ['Benih Tebu', 'Senyawa Humat', 'Seragam Penyuluh', 'Pupuk', 'Benih Padi', 'Benih Jagung', 'Pestisida', 'Alat dan Mesin Pertanian'];
-const SATU = ['Kg', 'Liter', 'Ton', 'Kwintal', 'Unit', 'Paket', 'Set', 'Batang', 'Butir', 'Buah', 'Lembar', 'Pcs', 'Meter'];
+const SATU = ['Artikel', 'Bal', 'Barel', 'Batang', 'Bibit', 'Blister', 'Botol', 'Box', 'Buah', 'Buah Jembatan', 'Bundel', 'Bungkus', 'Butir', 'Cup', 'Dosis', 'Dus', 'Eksemplar', 'Ekor', 'Gram', 'Gulung', 'Hari', 'Hektar', 'Helai', 'Ikat', 'Item', 'Jam', 'Jerigen', 'Kaleng', 'Kantong', 'Kapsul', 'Karung', 'Karton', 'Kg', 'Kilometer', 'Kit', 'Kodi', 'Koli', 'Kotak', 'Kwintal', 'Lapis', 'Lembar', 'Liter', 'Lot', 'Lusin', 'M²', 'M³', 'Meter', 'Mililiter', 'Orang Bulan', 'Pack', 'Paket', 'Pasang', 'Pcs', 'Pohon', 'Polybag', 'Rim', 'Roll', 'Rumpun', 'Sachet', 'Sak', 'Set', 'Stek', 'Tablet', 'Tabung', 'Ton', 'Tube', 'Tunggul Pohon', 'Unit', 'Vial', 'Voyage', 'Watt', 'Zak'].sort((a, b) => a.localeCompare(b, 'id')); // daftar satuan lengkap (dipakai paket & Monitoring); satuan lain bisa ditambah lewat “+ Satuan lain…”
 let mtab = 'tbl', mq = '', mf = '', pq = '', curp = null;
 const pkt = () => D.mpk.find((x) => x.id === curp);
 /* angka monitoring: "1.500" = seribu lima ratus, "12,5" / "12.5" = desimal */

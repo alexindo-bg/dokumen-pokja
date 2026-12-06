@@ -159,7 +159,7 @@ setView = function () {
 /* ---------- paket: dropdown + ubah langsung ---------- */
 PF.push(['eselon1', 'Eselon I / Direktorat Jenderal'], ['singkat', 'Nama singkat paket (untuk nama berkas; kosong = otomatis)']);
 UI.pke = false;
-const pfIn = (p, [k, lb, t, op]) => (t === 'sel' ? `<label>${lb}</label><select data-pf=${k}>${op.map((x) => `<option ${x === p[k] ? 'selected' : ''}>${esc(x)}</option>`).join('')}</select>` : `<label>${lb}</label><input type=${t || 'text'} data-pf=${k} value="${esc(p[k] ?? '')}">`);
+const pfIn = (p, [k, lb, t, op]) => (t === 'hpsbox' ? hpsBox(p) : t === 'sel' ? `<label>${lb}</label><select data-pf=${k}>${op.map((x) => `<option ${x === p[k] ? 'selected' : ''}>${esc(x)}</option>`).join('')}</select>` : `<label>${lb}</label><input type=${t || 'text'} data-pf=${k} value="${esc(p[k] ?? '')}">`);
 const pktCount = (id) => D.surat.filter((s) => s.pid === id).length;
 const pktLast = (id) => Math.max(0, ...D.surat.filter((s) => s.pid === id).map((s) => s.ts || 0));
 paketSec = function () {
@@ -167,7 +167,7 @@ paketSec = function () {
   return `<section class=sec><div style="display:flex;justify-content:space-between;align-items:center"><label style="margin:0">1 · Paket</label><a data-pk2=toggle>${UI.pke ? 'Tutup editor' : 'Ganti / ubah paket'}</a></div>
   <div class=pkc style="margin-top:6px"><select id=pk>${list.map((x) => `<option value="${x.id}" ${x.id === L.pid ? 'selected' : ''}>${esc(x.nama)}${pktCount(x.id) ? ` · ${pktCount(x.id)} surat` : ''}</option>`).join('') || '<option value="">(belum ada paket)</option>'}</select>
   <div class=m style="margin-top:6px">${p ? `${pktCount(p.id)} surat dalam paket ini · <a data-pk2=riwayat>Riwayat paket</a> · ` : ''}<a data-pk2=baru>+ Paket baru</a></div></div>
-  ${UI.pke && p ? `<div class=pke><div class=g2>${PF.map((f) => `<div class="${['nama', 'lokasi', 'ppk', 'singkat'].includes(f[0]) ? 'sp2' : ''}">${pfIn(p, f)}</div>`).join('')}</div></div>` : ''}
+  ${UI.pke && p ? `<div class=pke><div class=g2>${PF.map((f) => `<div class="${['nama', 'lokasi', 'ppk', 'singkat', 'hps'].includes(f[0]) ? 'sp2' : ''}">${pfIn(p, f)}</div>`).join('')}</div></div>` : ''}
   <div class=nfo><b>Terisi dari paket:</b> nama paket, surat tugas, tanggal ST, satker, eselon I, pagu, HPS, lokasi, waktu pelaksanaan, jenis pengadaan, sumber dana, instansi, pejabat ST. <a data-pk2=toggle>Ubah</a></div><div id=wn>${warnHtml()}</div></section>`;
 };
 function rerender() { const f = $('#fm'), sc = f.scrollTop; form(); $('#fm').scrollTop = sc; prev(); }
@@ -271,7 +271,7 @@ function pktList() {
 }
 function pktDetail() {
   const p = D.paket.find((x) => x.id === curPk), I = pktInfo(p.id), nx = pktNext(I);
-  const kv2 = [['Satuan kerja', p.satker], ['HPS', rp(num(p.hps))], ['Pagu', rp(num(p.pagu))], ['Surat tugas', p.stNo ? `${p.stNo} · ${tgl(p.stTgl)}` : '—'], ['Mini kompetisi', `<i>${esc(p.metode || 'Itemized')}</i>, 1 item`], ['Kode RUP', p.rup || '—'], ['Lokasi', p.lokasi || '—'], ['Penyelesaian', p.waktu ? tgl(p.waktu) : '—']];
+  const kv2 = [['Satuan kerja', p.satker], ['HPS', rp(num(p.hps))], ...(p.hpsProduk ? [['HPS produk', `${rp(num(p.hpsProduk))} × ${idn(dnum(p.qty) || 1)} ${esc(p.sat || '')}`.trim()]] : []), ['Pagu', rp(num(p.pagu))], ['Surat tugas', p.stNo ? `${p.stNo} · ${tgl(p.stTgl)}` : '—'], ['Mini kompetisi', `<i>${esc(p.metode || 'Itemized')}</i>, 1 item`], ['Kode RUP', p.rup || '—'], ['Lokasi', p.lokasi || '—'], ['Penyelesaian', p.waktu ? tgl(p.waktu) : '—']];
   const btn = (b, tpl, ex, open) => `<button class="btn p" style="width:100%;margin:6px 0" data-nx="${open ? 'o:' + open : 'n:' + tpl}" data-ex='${JSON.stringify(ex || {})}'>${esc(b)}</button>`;
   $('#main').innerHTML = `<a id=bk>‹ Semua paket</a><div class=head style="margin-top:6px;align-items:flex-start"><h1 style="max-width:760px;line-height:1.2">${esc(p.nama)}</h1><span style="margin-left:auto;display:flex;gap:8px;align-items:center"><small class=m>Progress</small>${pgSel(p, I)}</span><select id=mk style="max-width:240px"><option value="">+ Buat surat di paket ini…</option>${KEYS.map((k) => `<option value=${k}>${esc(TPL[k].n)}</option>`).join('')}</select></div>
   <div class=kvh>${kv2.map(([a, b]) => `<div><small>${a}</small><b>${typeof b === 'string' && b.includes('<i>') ? b : esc(b || '—')}</b></div>`).join('')}</div>

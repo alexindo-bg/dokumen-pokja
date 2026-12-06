@@ -253,8 +253,7 @@ ${saved ? `<div class=bt><select data-pkmove><option value="">Pindahkan surat in
     snapP = new Map(D.paket.map((p) => [p.id, p.nama])); snapM = new Map(D.mpk.map((m) => [m.id, m.nama]));
     if (pend.size) { clearTimeout(promptT); promptT = setTimeout(promptNext, 500); }
   }
-  const _d5 = dirty;
-  dirty = function () { try { monSync(); } catch { /* abaikan */ } return _d5.apply(this, arguments); };
+  onDirty(() => monSync());
   const _ld = load;
   load = async function () { const r = await _ld.apply(this, arguments); known = null; try { monSync(); } catch { /* abaikan */ } return r; };
   document.addEventListener('change', () => { if (pend.size) { clearTimeout(promptT); promptT = setTimeout(promptNext, 500); } }, true);
@@ -268,7 +267,7 @@ ${saved ? `<div class=bt><select data-pkmove><option value="">Pindahkan surat in
   }
   function linkMon(p, jenis, kab, target) {
     let m = target && D.mpk.find((x) => x.id === target);
-    const row = kab ? { id: uid(), prov: provOf(kab), wil: kab, jenis: '', lahan: '', qty: '', sat: 'Kg', status: stList()[0], selesai: '', penawar: '', peta: '' } : null;
+    const row = kab ? { id: uid(), prov: provOf(kab), wil: kab, jenis: '', lahan: '', qty: p.qty ? String(p.qty).replace('.', ',') : '', sat: p.sat || 'Kg', hps: p.hps ? String(p.hps).replace('.', ',') : '', status: stList()[0], selesai: '', penawar: '', peta: '' } : null;
     if (!m) { m = { id: uid(), nama: p.nama, jenis, wil: row ? [row] : [] }; D.mpk.push(m); }
     else { if (!m.jenis && jenis) m.jenis = jenis; if (row) m.wil.push(row); }
     p.mid = m.id; if (row) p.wid = row.id; else delete p.wid;
@@ -280,6 +279,7 @@ ${saved ? `<div class=bt><select data-pkmove><option value="">Pindahkan surat in
 <label>Komoditi</label><input id=mkj list=mkjl value="${esc(detJenis(p.nama))}" placeholder="mis. Benih Tebu"><datalist id=mkjl>${allJenis().map((j) => `<option value="${esc(j)}">`).join('')}</datalist>
 <label>Kabupaten / Kota (wilayah)</label><input id=mkw list=mkwl value="${esc(k0 ? k0.n : '')}" placeholder="mis. Kabupaten Gorontalo"><datalist id=mkwl>${allw().map((w) => `<option value="${esc(w.n)}">${esc(w.p)}</option>`).join('')}</datalist>
 <label>Masukkan ke</label><select id=mks></select><p class=muted id=mkh style="font-size:12px;margin:6px 0 0"></p>
+${hpsBox(p)}<p class=muted style="font-size:12px;margin:2px 0 8px">HPS produk, jumlah, dan satuan ikut tersimpan di baris Monitoring kabupaten/kota ini dan selalu sinkron dua arah.</p>
 <p style="text-align:right"><button class=btn id=mkx>Nanti saja</button> <button class="btn p" id=mko>Tambahkan</button></p></div>`);
     let touched = false; const sel = $('#mks', dlg);
     const fill = () => {
