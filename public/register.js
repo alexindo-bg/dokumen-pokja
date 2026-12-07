@@ -4,10 +4,10 @@
   const PERIHAL = ['Undangan Reviu Dokumen Persiapan', 'BA Reviu', 'BA Perubahan Paket I', 'BA Perubahan Paket II', 'BA Perubahan Paket III', 'BA Perubahan Paket IV', 'BA Perubahan Paket V', 'BA Perubahan Paket VI', 'BA Pembatalan Kompetisi', 'BA Hasil Evaluasi Minikompetisi Gagal', 'BA Hasil Evaluasi', 'Undangan Pembuktian dan Klarifikasi', 'Berita Acara Pembuktian dan Klarifikasi', 'Laporan Hasil Minikompetisi', 'BA Perubahan Paket I (Ulang)', 'BA Perubahan Paket II (Ulang)', 'BA Perubahan Paket III (Ulang)'];
   const TPL2PER = { reviu: PERIHAL[0], bareviu: 'BA Reviu', ubah: 'BA Perubahan Paket I', batal: 'BA Pembatalan Kompetisi', eval: 'BA Hasil Evaluasi', bukti: 'Undangan Pembuktian dan Klarifikasi', bakla: 'Berita Acara Pembuktian dan Klarifikasi', lap: 'Laporan Hasil Minikompetisi', nego: 'BA Hasil Negosiasi Harga' };
   const css = document.createElement('style');
-  css.textContent = `.rg{width:min(1060px,100%)!important;max-height:92vh;overflow:auto}.rg h2{margin:0 0 4px}.rgb{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:10px 0}.rgb input,.rgb select{width:auto;min-width:130px;margin:0}
+  css.textContent = `.rg{width:min(1180px,100%)!important;max-height:92vh;overflow:auto}.rg h2{margin:0 0 4px}.rgb{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:10px 0}.rgb input,.rgb select{width:auto;min-width:130px;margin:0}
 .rgt{width:100%;border-collapse:collapse;font-size:13px}.rgt th{position:sticky;top:0;background:#eef2fb;text-align:left;padding:6px;font-size:11px;letter-spacing:.04em}.rgt td{border-bottom:1px solid #dfe5f3;padding:3px 4px;vertical-align:middle}.rgt input,.rgt select{width:100%;margin:0;padding:4px 6px;font-size:12.5px;border-radius:6px}
 .rgt tr.kos td.no{color:#8a94b0}.rgt tr.mine{background:#eef7ee}.rgt td.no{font-weight:700;text-align:center;width:52px}.rgt .fm{font-size:11.5px;color:#55608a;white-space:nowrap}.rgt .bt{white-space:nowrap}.rgt .bt a{cursor:pointer;margin-right:6px;font-size:12px}
-.rgt tr.x td{background:#fff0f0}.rgs{font-size:12px;color:#55608a}.rg .pk{background:#4a6fd0;color:#fff;border-radius:6px;padding:3px 9px;font-size:12px;cursor:pointer;text-decoration:none}`;
+.rgt tr.x td{background:#fff0f0}.rgt td.no small.by{display:block;font-weight:400;font-size:10.5px;color:#7a86a6;line-height:1.2;margin-top:2px;white-space:normal}.rgt td.rgk-td{min-width:330px;width:42%}.rgt textarea[data-f=paket]{width:100%;min-height:38px;resize:none;overflow:auto;font:inherit;font-size:13px;line-height:1.35;padding:6px 8px;border-radius:8px;margin:0;box-sizing:border-box;white-space:normal}.rgt select[data-f=perihal]{max-width:190px}.rgk-pop{position:fixed;z-index:99999;overflow:auto;background:#fff;border:1px solid #c9d3ec;border-radius:12px;box-shadow:0 12px 36px rgba(20,32,70,.22);padding:5px}.rgk-pop[hidden]{display:none}.rgk-it{padding:8px 10px;border-radius:8px;cursor:pointer}.rgk-it b{display:block;font-size:13px;line-height:1.35;white-space:normal;overflow-wrap:anywhere;color:#1b2540}.rgk-it small{display:block;font-size:11.5px;color:#6a769a;margin-top:2px;white-space:normal}.rgk-it:hover,.rgk-it.hot{background:#eaf0ff}.rgk-it.cur{background:#e4f5e9;box-shadow:inset 3px 0 #2e9b57}.rgk-it.rgk-clr{color:#b42318;font-size:12.5px;border-top:1px solid #eef1f8;margin-top:4px}.rgk-empty{padding:10px;font-size:12.5px;color:#6a769a}.rgs{font-size:12px;color:#55608a}.rg .pk{background:#4a6fd0;color:#fff;border-radius:6px;padding:3px 9px;font-size:12px;cursor:pointer;text-decoration:none}`;
   document.head.append(css);
 
   const REG = {}; // tahun -> {rows, t}
@@ -52,11 +52,48 @@
   }
   const info = (l) => ({ tgl: l.tgl, perihal: perihalOf(l.tpl), paket: (D.paket.find((p) => p.id === l.pid) || {}).nama || '', tpl: l.tpl, lid: l.id });
 
+
+  /* ---------- pemilih paket: nama lengkap + keterangan pembeda (satker, lokasi, tahun, jumlah surat) ---------- */
+  const fit = (t) => { t.style.height = 'auto'; t.style.height = Math.min(t.scrollHeight + 2, 120) + 'px'; };
+  const pkMeta = (p) => [p.satker, p.lokasi, p.tahun ? 'TA ' + p.tahun : '', typeof pktCount === 'function' ? pktCount(p.id) + ' surat' : ''].filter(Boolean).join(' · ');
+  const pkList = (q) => {
+    const w = String(q || '').toLowerCase().split(/\s+/).filter(Boolean), last = (p) => (typeof pktLast === 'function' ? pktLast(p.id) : 0);
+    return D.paket.slice().sort((a, b) => last(b) - last(a)).filter((p) => { const h = [p.nama, p.satker, p.lokasi, p.tahun].join(' ').toLowerCase(); return w.every((x) => h.includes(x)); }).slice(0, 60);
+  };
+  function pkPicker(m) {
+    const pop = document.createElement('div'); pop.className = 'rgk-pop'; pop.hidden = true; m.appendChild(pop);
+    let ta = null, items = [], hot = -1;
+    const draw2 = () => {
+      const cur = (ta.value || '').trim();
+      pop.innerHTML = (items.length ? items.map((p, i) => `<div class="rgk-it${i === hot ? ' hot' : ''}${p.nama === cur ? ' cur' : ''}" data-i="${i}"><b>${E(p.nama || '(tanpa nama)')}</b><small>${E(pkMeta(p))}</small></div>`).join('') : '<div class=rgk-empty>Tidak ada paket yang cocok — nama yang diketik akan disimpan apa adanya.</div>') + (cur ? '<div class="rgk-it rgk-clr" data-i="-1">✕ Kosongkan paket</div>' : '');
+      const r = ta.getBoundingClientRect(), w = Math.min(Math.max(r.width, 460), innerWidth - 24), left = Math.max(12, Math.min(r.left, innerWidth - w - 12));
+      const below = innerHeight - r.bottom, h = Math.min(pop.scrollHeight || 320, 340);
+      pop.style.cssText = `left:${left}px;width:${w}px;${below >= Math.min(h, 220) ? `top:${r.bottom + 4}px;max-height:${Math.max(160, below - 16)}px` : `bottom:${innerHeight - r.top + 4}px;max-height:${Math.max(160, r.top - 16)}px`}`;
+    };
+    const open2 = (t) => { ta = t; items = pkList(''); hot = -1; pop.hidden = false; draw2(); const c = pop.querySelector('.cur'); if (c) c.scrollIntoView({ block: 'nearest' }); };
+    const close2 = () => { pop.hidden = true; ta = null; };
+    const choose = (i) => {
+      if (!ta) return; const t = ta; t.value = i < 0 ? '' : items[i].nama || ''; fit(t); close2();
+      t.dispatchEvent(new Event('change', { bubbles: true }));
+    };
+    m.addEventListener('focusin', (e) => { if (e.target.matches('textarea[data-f=paket]')) open2(e.target); });
+    m.addEventListener('click', (e) => { if (e.target.matches('textarea[data-f=paket]') && pop.hidden) open2(e.target); }); // kolom yang masih fokus: klik membuka daftar lagi
+    m.addEventListener('focusout', (e) => { if (e.target.matches('textarea[data-f=paket]')) setTimeout(() => { if (ta === e.target && document.activeElement !== e.target) close2(); }, 120); });
+    m.addEventListener('input', (e) => { if (!e.target.matches('textarea[data-f=paket]')) return; ta = e.target; fit(ta); items = pkList(ta.value); hot = items.length ? 0 : -1; pop.hidden = false; draw2(); });
+    m.addEventListener('keydown', (e) => {
+      if (!e.target.matches('textarea[data-f=paket]')) return;
+      if (e.key === 'Enter') { e.preventDefault(); if (!pop.hidden && hot >= 0 && items[hot]) choose(hot); else e.target.blur(); }
+      else if (e.key === 'Escape') { if (!pop.hidden) { e.stopPropagation(); close2(); } }
+      else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); if (pop.hidden) { open2(e.target); return; } hot = Math.max(0, Math.min(items.length - 1, hot + (e.key === 'ArrowDown' ? 1 : -1))); draw2(); const h = pop.querySelector('.hot'); if (h) h.scrollIntoView({ block: 'nearest' }); }
+    });
+    pop.addEventListener('mousedown', (e) => { e.preventDefault(); const it = e.target.closest('.rgk-it'); if (it) choose(+it.dataset.i); });
+  }
+
   /* ---------- modal ---------- */
   async function open(forLetter) {
     let y = Number(String(forLetter?.tgl || today()).slice(0, 4));
     const m = modal(`<div class=rg><h2>Register nomor surat ${y}</h2><p class=rgs id=rgi>Memuat…</p><div class=rgb id=rgb></div><div id=rgt></div></div>`);
-    m.querySelector('.mbox').classList.add('rg');
+    m.querySelector('.mbox').classList.add('rg'); pkPicker(m);
     let fPic = '', fQ = '', rows = [];
     const draw = () => {
       const mx = Math.max(0, ...rows.map((r) => r.no)), byNo = new Map(rows.map((r) => [r.no, r]));
@@ -65,10 +102,11 @@
       const fr = rows.filter(isFree).map((r) => r.no).sort((a, b) => a - b), used = rows.length - fr.length;
       $('#rgi', m).innerHTML = `${used} nomor terpakai · <b>${fr.length} nomor siap pakai</b>${fr.length ? ' (' + E(toRanges(fr)) + ')' : ''} · berikutnya <b>${fr.length ? fr[0] : mx + 1}</b>. Nomor dipesan di server sehingga tidak bisa ganda.`;
       const pics = picList();
-      $('#rgt', m).innerHTML = `<table class=rgt><tr><th>TANGGAL</th><th>PIC</th><th>NOMOR</th><th>PERIHAL</th><th>PAKET</th><th>FORMAT</th><th></th></tr>${show.filter(ok).reverse().map((r) => {
+      $('#rgt', m).innerHTML = `<table class=rgt><tr><th>TANGGAL</th><th>PIC</th><th>NOMOR</th><th>PERIHAL</th><th>PAKET</th><th></th></tr>${show.filter(ok).reverse().map((r) => {
         const mine = forLetter && r.lid === forLetter.id, used = r.lid || r.perihal, kos = !used && !r.paket;
-        return `<tr class="${mine ? 'mine' : kos ? 'kos' : ''}" data-no=${r.no}><td><input type=date data-f=tgl value="${E(r.tgl)}"></td><td><select data-f=pic>${['', ...pics].map((p) => `<option ${p === (r.pic || '') ? 'selected' : ''}>${E(p)}</option>`).join('')}${r.pic && !pics.includes(r.pic) ? `<option selected>${E(r.pic)}</option>` : ''}</select></td><td class=no>${r.no}</td><td><select data-f=perihal><option value=""></option>${PERIHAL.map((p) => `<option ${p === r.perihal ? 'selected' : ''}>${E(p)}</option>`).join('')}${r.perihal && !PERIHAL.includes(r.perihal) ? `<option selected>${E(r.perihal)}</option>` : ''}</select></td><td><input data-f=paket list=rgpk value="${E(r.paket)}"></td><td class=fm>${E(fmt(r))}${r.by ? `<br>${E(r.by)}` : ''}</td><td class=bt>${forLetter && (!r.lid || mine) ? `<a class=pk data-take=${r.no}>${mine ? 'Dipakai' : 'Pakai'}</a>` : ''}${kos && U.admin ? `<a data-del=${r.no} title="Hapus nomor ini dari register">✕</a>` : ''}</td></tr>`;
-      }).join('')}</table><datalist id=rgpk>${D.paket.map((p) => `<option value="${E(p.nama)}">`).join('')}</datalist>`;
+        return `<tr class="${mine ? 'mine' : kos ? 'kos' : ''}" data-no=${r.no}><td><input type=date data-f=tgl value="${E(r.tgl)}"></td><td><select data-f=pic>${['', ...pics].map((p) => `<option ${p === (r.pic || '') ? 'selected' : ''}>${E(p)}</option>`).join('')}${r.pic && !pics.includes(r.pic) ? `<option selected>${E(r.pic)}</option>` : ''}</select></td><td class=no>${r.no}${r.by ? `<small class=by>${E(r.by)}</small>` : ''}</td><td><select data-f=perihal><option value=""></option>${PERIHAL.map((p) => `<option ${p === r.perihal ? 'selected' : ''}>${E(p)}</option>`).join('')}${r.perihal && !PERIHAL.includes(r.perihal) ? `<option selected>${E(r.perihal)}</option>` : ''}</select></td><td class=rgk-td><textarea data-f=paket rows=2 spellcheck=false autocomplete=off placeholder="Pilih atau ketik nama paket">${E(r.paket)}</textarea></td><td class=bt>${forLetter && (!r.lid || mine) ? `<a class=pk data-take=${r.no}>${mine ? 'Dipakai' : 'Pakai'}</a>` : ''}${kos && U.admin ? `<a data-del=${r.no} title="Hapus nomor ini dari register">✕</a>` : ''}</td></tr>`;
+      }).join('')}</table>`;
+      $('#rgt', m).querySelectorAll('textarea[data-f=paket]').forEach(fit);
     };
     $('#rgb', m).innerHTML = `${U.admin ? `<label class=ck2 title="Tanggal surat untuk nomor yang ditambahkan (bisa tanggal yang sudah lewat)">Tanggal <input type=date id=rgd value="${today()}" style="width:auto;margin:0"></label><input id=rgr placeholder="Rentang, mis. 4890-4898" style="min-width:170px"><select id=rgpic title="Untuk siapa rentang ini (opsional)"><option value="">PIC: siapa saja</option>${picList().filter((p) => p !== 'Kosong').map((p) => `<option>${E(p)}</option>`).join('')}</select><button class="btn p" id=rga>+ Tambah rentang</button><button class=btn id=rgx title="Hapus nomor kosong pada rentang yang diketik (yang sudah terpakai tidak dihapus)" style="color:#b42318">− Hapus rentang</button>` : ''}${forLetter || U.admin ? `<button class=btn id=rgn>${forLetter ? 'Pakai nomor berikutnya' : '+ 1 nomor berikutnya'}</button>` : ''}${U.admin ? `<button class=btn id=rgz title="Hapus semua nomor yang belum terpakai, sisakan yang sudah terpakai">↺ Reset (sisakan yang terpakai)</button>` : '<span class=rgs>Rentang nomor ditambahkan oleh admin; pilih nomor siap pakai di tabel (tombol Pakai).</span>'}<select id=rgy title="Tahun register">${[0, 1, 2, 3].map((k) => new Date().getFullYear() + 1 - k).map((v) => `<option ${v === y ? 'selected' : ''}>${v}</option>`).join('')}${[new Date().getFullYear() + 1, new Date().getFullYear(), new Date().getFullYear() - 1, new Date().getFullYear() - 2].includes(y) ? '' : `<option selected>${y}</option>`}</select><select id=rgp><option value="">Semua PIC</option>${picList().map((p) => `<option>${E(p)}</option>`).join('')}</select><input id=rgq placeholder="Cari perihal / paket…"><button class=btn id=rgx>⇩ Excel</button>`;
     const refresh = async (force) => { try { rows = await regLoad(y, force); draw(); } catch (e) { $('#rgi', m).textContent = 'Gagal memuat register: ' + e.message; } };

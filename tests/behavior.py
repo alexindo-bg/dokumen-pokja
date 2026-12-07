@@ -5,6 +5,8 @@ sys.path.insert(0, __import__('pathlib').Path(__file__).parent.as_posix())
 import snapshot as S
 from playwright.sync_api import sync_playwright
 
+PUTS = []
+
 def main():
     srv, port = S.serve(); fails = []
     def ck(name, cond, info=''):
@@ -16,7 +18,8 @@ def main():
             u = r.request.url
             if 'auth?a=me' in u: r.fulfill(json={'user': {'id': 'u1', 'name': 'T', 'email': 't@x.id', 'peran': 'pokja', 'admin': True}})
             elif '/api/ws' in u: r.fulfill(json={'v': 1, 'data': None})
-            elif '/api/nomor?y=' in u and r.request.method == 'GET': r.fulfill(json={'rows': [{'y': 2026, 'no': 5085, 'tgl': '2026-12-03', 'pic': '', 'lid': '', 'perihal': '', 'paket': ''}]})
+            elif '/api/nomor?y=' in u and r.request.method == 'GET': r.fulfill(json={'rows': [{'y': 2026, 'no': 5085, 'tgl': '2026-12-03', 'pic': '', 'lid': '', 'perihal': '', 'paket': ''}, {'y': 2026, 'no': 5084, 'tgl': '2026-12-01', 'pic': 'Gembong', 'lid': 'x1', 'perihal': 'BA Hasil Evaluasi', 'paket': 'Pengadaan Senyawa Humat', 'by': 'Gembong R'}]})
+            elif '/api/nomor' in u and r.request.method == 'PUT': PUTS.append(r.request.post_data); r.fulfill(json={})
             elif '/api/' in u: r.fulfill(json={'row': {'no': 5085}, 'rows': []})
             else: r.continue_()
         def fresh():
@@ -133,6 +136,36 @@ def main():
         pk = pg.evaluate("()=>{const p=D.paket.find(x=>x.mid&&x.wid&&(D.mpk.flatMap(m=>m.wil).find(r=>r.id===x.wid)||{}).qty==='300');return p?{h:p.hps,q:p.qty,s:p.sat,hp:p.hpsProduk}:null}")
         ck('dialog: paket tertaut menyimpan harga/jumlah/satuan yang sama', pk == {'h': 7500000, 'q': 300, 's': 'Batang', 'hp': 25000}, pk)
         ck('tanpa error JS (dialog)', not errs, errs[:2]); pg.close()
+        # 11. Register nomor: tanpa kolom FORMAT, kolom Paket jelas (nama penuh + pembeda), pemilih paket
+        pg, errs = fresh()
+        pg.evaluate("""()=>{ const long='Pengadaan Bantuan Senyawa Humat Untuk Rehabilitasi dan Rekonstruksi Pasca Bencana Alam Banjir Bandang di Wilayah Kabupaten Sedayu Provinsi Contoh Tahun Anggaran 2026';
+          D.paket.push({id:'q1',nama:long,satker:'Satker Alfa',lokasi:'Sedayu',tahun:'2026'},{id:'q2',nama:long,satker:'Satker Beta',lokasi:'Bantul',tahun:'2026'},{id:'q3',nama:'Kakao',satker:'Satker Alfa',tahun:'2026'});
+          L=newLetter('lap',{pid:'p1'}); view='surat'; shell(); regOpen(L); }""")
+        pg.wait_for_selector('#rgt table.rgt', timeout=5000)
+        heads = pg.evaluate("()=>[...document.querySelectorAll('#rgt th')].map(x=>x.textContent.trim())")
+        ck('register: kolom FORMAT dihapus', 'FORMAT' not in heads and 'PAKET' in heads, heads)
+        ck('register: datalist bawaan diganti pemilih sendiri', pg.evaluate("()=>!document.querySelector('#rgpk') && !!document.querySelector('#rgt textarea[data-f=paket]')"))
+        ck('register: info "oleh" pindah ke bawah nomor', pg.evaluate("()=>!!document.querySelector('#rgt td.no small.by')"))
+        pg.click('#rgt tr[data-no="5085"] textarea[data-f=paket]'); pg.wait_for_timeout(250)
+        info = pg.evaluate("()=>{const p=document.querySelector('.rgk-pop');const it=[...p.querySelectorAll('.rgk-it:not(.rgk-clr)')];return {vis:!p.hidden,n:it.length,names:it.map(x=>x.querySelector('b').textContent),metas:it.map(x=>x.querySelector('small').textContent),wrap:it.every(x=>x.querySelector('b').scrollWidth<=x.querySelector('b').clientWidth+1),w:p.getBoundingClientRect().width}}")
+        ck('pemilih terbuka & memuat semua paket', info['vis'] and info['n'] == 4, info['n'])
+        ck('nama panjang tampil utuh (membungkus, tidak terpotong)', info['wrap'] and any(len(x) > 150 for x in info['names']))
+        dup = [i for i, x in enumerate(info['names']) if x.startswith('Pengadaan Bantuan Senyawa')]
+        ck('paket bernama sama dibedakan oleh keterangan', len(dup) == 2 and info['metas'][dup[0]] != info['metas'][dup[1]] and 'Satker' in info['metas'][dup[0]], [info['metas'][i] for i in dup])
+        pg.fill('#rgt tr[data-no="5085"] textarea[data-f=paket]', 'Bantul'); pg.wait_for_timeout(200)
+        ck('saringan memakai lokasi/satker (cari "Bantul")', pg.evaluate("()=>[...document.querySelectorAll('.rgk-pop .rgk-it:not(.rgk-clr)')].length") == 1)
+        PUTS.clear(); pg.mouse.move(0, 0)
+        pg.evaluate("()=>{const e=document.querySelector('.rgk-pop .rgk-it'); e.dispatchEvent(new MouseEvent('mousedown',{bubbles:true,cancelable:true}));}"); pg.wait_for_timeout(300)
+        ck('klik paket: nilai terisi nama lengkap & daftar menutup', pg.evaluate("()=>document.querySelector('#rgt tr[data-no=\"5085\"] textarea[data-f=paket]').value.startsWith('Pengadaan Bantuan Senyawa') && document.querySelector('.rgk-pop').hidden"))
+        ck('klik paket: tersimpan ke server (PUT nomor)', any('"paket"' in (x or '') and 'Senyawa Humat' in (x or '') for x in PUTS), PUTS[-1:] )
+        # keyboard: panah bawah + Enter memilih; "Kosongkan paket" menghapus
+        PUTS.clear(); ta = '#rgt tr[data-no="5084"] textarea[data-f=paket]'
+        pg.click(ta); pg.wait_for_timeout(200); pg.fill(ta, 'Kakao'); pg.wait_for_timeout(150); pg.keyboard.press('Enter'); pg.wait_for_timeout(300)
+        ck('keyboard: Enter memilih butir pertama hasil saringan', pg.evaluate("(s)=>document.querySelector(s).value", ta) == 'Kakao' and any('Kakao' in (x or '') for x in PUTS), PUTS[-1:])
+        PUTS.clear(); pg.click(ta); pg.wait_for_timeout(200)
+        pg.evaluate("()=>document.querySelector('.rgk-pop .rgk-it.rgk-clr').dispatchEvent(new MouseEvent('mousedown',{bubbles:true,cancelable:true}))"); pg.wait_for_timeout(300)
+        ck('Kosongkan paket: nilai kosong & tersimpan', pg.evaluate("(s)=>document.querySelector(s).value", ta) == '' and any('"paket":""' in (x or '').replace(' ', '') for x in PUTS), PUTS[-1:])
+        ck('tanpa error JS (register)', not errs, errs[:2]); pg.close()
         b.close()
     print('\nSEMUA LULUS' if not fails else f'\n{len(fails)} GAGAL: {fails}'); sys.exit(1 if fails else 0)
 main()
