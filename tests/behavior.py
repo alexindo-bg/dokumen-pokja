@@ -145,7 +145,7 @@ def main():
         heads = pg.evaluate("()=>[...document.querySelectorAll('#rgt th')].map(x=>x.textContent.trim())")
         ck('register: kolom FORMAT dihapus', 'FORMAT' not in heads and 'PAKET' in heads, heads)
         ck('register: datalist bawaan diganti pemilih sendiri', pg.evaluate("()=>!document.querySelector('#rgpk') && !!document.querySelector('#rgt textarea[data-f=paket]')"))
-        ck('register: info "oleh" pindah ke bawah nomor', pg.evaluate("()=>!!document.querySelector('#rgt td.no small.by')"))
+        ck('register: nama penginput tidak ditampilkan', pg.evaluate("()=>!document.querySelector('#rgt td.no small') && !/Gembong R/.test(document.querySelector('#rgt').innerText)"))
         pg.click('#rgt tr[data-no="5085"] textarea[data-f=paket]'); pg.wait_for_timeout(250)
         info = pg.evaluate("()=>{const p=document.querySelector('.rgk-pop');const it=[...p.querySelectorAll('.rgk-it:not(.rgk-clr)')];return {vis:!p.hidden,n:it.length,names:it.map(x=>x.querySelector('b').textContent),metas:it.map(x=>x.querySelector('small').textContent),wrap:it.every(x=>x.querySelector('b').scrollWidth<=x.querySelector('b').clientWidth+1),w:p.getBoundingClientRect().width}}")
         ck('pemilih terbuka & memuat semua paket', info['vis'] and info['n'] == 4, info['n'])
