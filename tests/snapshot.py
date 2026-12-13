@@ -23,7 +23,7 @@ SEED = """()=>{
 }"""
 ONE = """(t)=>{ L=newLetter(t,{pid:'p1'}); L.angs=[{id:'k1',ttd:true},{id:'k2',ttd:true,nip:false}]; L.tgl='2026-12-04'; L.no=''; view='surat'; shell();
   const sheets=[...document.querySelectorAll('.sheet')].map(s=>s.innerText).join('\\n#PAGE#\\n');
-  return {form:document.querySelector('#fm').innerText.replace(/\\s+/g,' '), sheets, n:document.querySelectorAll('.sheet').length,
+  return {form:(()=>{const c=document.querySelector('#fm').cloneNode(true);const t=c.querySelector('#tp');if(t)t.remove();document.body.appendChild(c);const x=c.innerText.replace(/Cover & daftar isi berkas laporan( \\(lanjutkan\\))?/g,'').replace(/\\s+/g,' ');c.remove();return x})(), sheets, n:document.querySelectorAll('.sheet').length,
           miss:(typeof missing==='function'?missing().map(x=>String(x)):[]), tpl:t}; }"""
 
 def h(x): return hashlib.sha1(x.encode()).hexdigest()[:12]

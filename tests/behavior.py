@@ -42,7 +42,7 @@ def main():
         # 4. toggle Otomatis / Isi sendiri pada laporan
         pg, errs = fresh(); pg.evaluate(S.ONE, 'lap')
         pg.evaluate("()=>document.querySelector('[data-act=\"setv:jmlMode|manual\"]').click()"); pg.fill('input[data-k=jmlPes]', '9'); pg.wait_for_timeout(300)
-        doc = lambda: pg.evaluate("()=>[...document.querySelectorAll('.sheet')].map(e=>e.innerText).join(' ')")
+        doc = lambda: pg.evaluate("()=>[...document.querySelectorAll('.sheet')].map(e=>e.innerText).join('\\n')")
         ck('jumlah peserta manual tampil di poin C', '9 (sembilan)' in doc())
         pg.evaluate("()=>document.querySelector('[data-act=\"srcset:pemNama|man\"]').click()"); pg.fill('input[data-k=pemNama]', 'CV. NAMA MANUAL'); pg.wait_for_timeout(300)
         ck('pemenang manual tampil di laporan', 'CV. NAMA MANUAL' in doc())
@@ -166,6 +166,43 @@ def main():
         pg.evaluate("()=>document.querySelector('.rgk-pop .rgk-it.rgk-clr').dispatchEvent(new MouseEvent('mousedown',{bubbles:true,cancelable:true}))"); pg.wait_for_timeout(300)
         ck('Kosongkan paket: nilai kosong & tersimpan', pg.evaluate("(s)=>document.querySelector(s).value", ta) == '' and any('"paket":""' in (x or '').replace(' ', '') for x in PUTS), PUTS[-1:])
         ck('tanpa error JS (register)', not errs, errs[:2]); pg.close()
+        # 12. Cover & daftar isi: terisi dari paket, hanya pemenang yang dilampirkan, gambar papan peringkat
+        COVSEED = """()=>{ const p=D.paket[0]; p.pagu='16326702000'; p.hps='16323593759'; p.tahun='2026'; p.rup='68337569'; p.stNo='6649/TU.040/A.5/11/2026'; p.stTgl='2026-11-18'; p.jenis='Barang';
+          D.surat.push({id:'rv1',pid:'p1',tpl:'bareviu',tgl:'2026-11-18',no:'3875',ts:2,angs:[]},{id:'bu1',pid:'p1',tpl:'bukti',tgl:'2026-11-24',no:'4431',ts:3,angs:[]},
+            {id:'bk1',pid:'p1',tpl:'bakla',tgl:'2026-11-24',no:'4432',cara:'Daring',ts:4,angs:[],hadir:[]},{id:'bk2',pid:'p1',tpl:'bakla',tgl:'2026-11-27',no:'4771',cara:'Luring',ts:5,angs:[],hadir:[]},
+            {id:'lp1',pid:'p1',tpl:'lap',tgl:'2026-11-25',no:'4621',ts:6,angs:[],pes:[{nama:'PT. Adhi Hidayah Hutama',nilai:13602951625,st:'Memenuhi',ket:''},{nama:'PT. Peserta Lain',nilai:14000000000,st:'Memenuhi',ket:''}],win:'',mulai:'2026-11-20T10:00',selesai:'2026-11-23T10:00'});
+          const e=D.surat.find(x=>x.id==='e1'); e.no='4550'; e.tgl='2026-11-25';
+          L=newLetter('cover',{pid:'p1'}); L.cvPpkNo='B-1004/SR.340/B.4/11/2026'; L.cvPpkTgl='2026-11-09'; L.cvTawar='Surat Penawaran\\nDokumen Kualifikasi'; view='surat'; shell(); }"""
+        pg, errs = fresh(); pg.evaluate(COVSEED); pg.wait_for_timeout(800)
+        doc = lambda: pg.evaluate("()=>[...document.querySelectorAll('.sheet')].map(e=>e.innerText).join('\\n')")
+        ck('cover terdaftar setelah Laporan di daftar jenis surat', pg.evaluate("()=>KEYS.indexOf('cover')===KEYS.indexOf('lap')+1"))
+        ck('cover: tepat 3 halaman & tanpa kop surat', pg.evaluate("()=>document.querySelectorAll('.sheet').length")==3 and 'SEKRETARIAT JENDERAL' not in doc())
+        d = doc()
+        ck('cover: nama paket, pagu, HPS, pelaksana, harga penawaran terisi', all(x in d for x in ['PENGADAAN BANTUAN DOLOMIT', 'Rp 16.326.702.000,00', 'Rp 16.323.593.759,00', 'PT. Adhi Hidayah Hutama', 'Rp 13.602.951.625,00', 'Tiga belas miliar']))
+        ck('daftar isi: nomor & tanggal surat paket terisi otomatis', all(x in d for x in ['3875/', '4431/', '4432/', '4771/', '4550/', '4621/', '18 November 2026', '24 November 2026', 'B-1004/SR.340/B.4/11/2026']))
+        ck('Dokumen Penawaran hanya milik pemenang (+ rinciannya)', 'Dokumen Penawaran Penyedia (PT. Adhi Hidayah Hutama)' in d and 'Surat Penawaran' in d and 'Dokumen Kualifikasi' in d)
+        ck('peserta lain TIDAK ikut dalam berkas cover', 'Peserta Lain' not in d and 'Tani Jaya' not in d and 'Subur' not in d)
+        ck('caption papan peringkat: ID RUP & rentang tayang', 'ID RUP: 68337569' in d and '20 s.d. 23 November 2026' in d)
+        pg.evaluate("()=>{const l=D.surat.find(x=>x.id==='lp1'); l.win='gagal'; rerender();}"); pg.wait_for_timeout(500); d = doc()
+        ck('tanpa pemenang: Pelaksana, Harga, Dokumen Penawaran, Undangan tidak tampil', not any(x in d for x in ['Pelaksana', 'Harga Penawaran', 'Dokumen Penawaran Penyedia', 'Undangan Pembuktian']), d[:300])
+        pg.evaluate("()=>{const l=D.surat.find(x=>x.id==='lp1'); l.win=''; rerender();}"); pg.wait_for_timeout(300)
+        pg.evaluate('''()=>document.querySelector('[data-act="srcset:cvPelaksana|man"]').click()'''); pg.fill('input[data-k=cvPelaksana]', 'CV. NAMA MANUAL'); pg.wait_for_timeout(300)
+        ck('pelaksana bisa diganti manual (Isi sendiri)', 'CV. NAMA MANUAL' in doc() and 'Dokumen Penawaran Penyedia (CV. NAMA MANUAL)' in doc())
+        pg.evaluate("()=>{document.querySelector('[data-k=cvi_eval]').click()}"); pg.wait_for_timeout(300)
+        ck('centang dokumen: BA Hasil Evaluasi bisa disembunyikan', 'Berita Acara Hasil Evaluasi' not in doc())
+        pg.evaluate("()=>{const i=D.surat.findIndex(x=>x.id==='bk2'); D.surat.splice(i,1); L.cvi_eval=true; rerender();}"); pg.wait_for_timeout(300)
+        ck('BA Klarifikasi Teknis tersembunyi bila belum dibuat', 'Klarifikasi Teknis' not in doc())
+        from PIL import Image
+        Image.effect_noise((1800, 900), 60).convert('RGB').save('/tmp/_papan.png')
+        pg.set_input_files('[data-cvfile]', '/tmp/_papan.png'); pg.wait_for_timeout(1500)
+        info = pg.evaluate("()=>({u:(L.cvImg||'').slice(0,22),n:(L.cvImg||'').length,img:document.querySelectorAll('.sheet img.cvimg').length})")
+        ck('gambar diunggah, dikompres JPEG <700KB, tampil di halaman 3', info['u'] == 'data:image/jpeg;base64' and 0 < info['n'] < 700000 and info['img'] == 1, info)
+        pg.emulate_media(media='print'); pg.pdf(path='/tmp/_cv.pdf', prefer_css_page_size=True, print_background=True)
+        pgs = int(subprocess.run(['pdfinfo', '/tmp/_cv.pdf'], capture_output=True, text=True).stdout.split('Pages:')[1].split()[0])
+        ck('PDF cover: 3 halaman (sama dengan pratinjau)', pgs == 3, pgs)
+        t1 = subprocess.run(['pdftotext', '-f', '1', '-l', '1', '/tmp/_cv.pdf', '-'], capture_output=True, text=True).stdout
+        ck('PDF cover: halaman 1 berisi judul, tanpa nomor halaman', 'DOKUMEN MINI KOMPETISI' in t1 and 'Hal.' not in t1)
+        ck('tanpa error JS (cover)', not errs, errs[:2]); pg.close()
         b.close()
     print('\nSEMUA LULUS' if not fails else f'\n{len(fails)} GAGAL: {fails}'); sys.exit(1 if fails else 0)
 main()

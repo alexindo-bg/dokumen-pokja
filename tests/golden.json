@@ -1,6 +1,6 @@
 {
  "reviu": {
-  "form": "13afda2f704c",
+  "form": "fb8b9a532884",
   "doc": "c51923eff23a",
   "sheets": 1,
   "pdf": 1,
@@ -10,7 +10,7 @@
   ]
  },
  "bukti": {
-  "form": "914e390661cb",
+  "form": "44e058664b8d",
   "doc": "8302150982f9",
   "sheets": 1,
   "pdf": 1,
@@ -20,7 +20,7 @@
   ]
  },
  "ubah": {
-  "form": "4f3f30e32e11",
+  "form": "260f6663b19f",
   "doc": "4e57999be877",
   "sheets": 2,
   "pdf": 2,
@@ -30,7 +30,7 @@
   ]
  },
  "eval": {
-  "form": "11c4f9313c5c",
+  "form": "8c6e84c72f56",
   "doc": "7fbad416976d",
   "sheets": 2,
   "pdf": 2,
@@ -40,7 +40,7 @@
   ]
  },
  "batal": {
-  "form": "00773d0e3647",
+  "form": "684445965f74",
   "doc": "6ef4fbd33fbf",
   "sheets": 2,
   "pdf": 2,
@@ -50,7 +50,7 @@
   ]
  },
  "lap": {
-  "form": "c810d70cb910",
+  "form": "5d62cbf404b5",
   "doc": "0d14e0012f0d",
   "sheets": 3,
   "pdf": 3,
@@ -61,14 +61,14 @@
   ]
  },
  "dmk": {
-  "form": "abcf3a057653",
+  "form": "faab727f7b92",
   "doc": "98e56f137556",
   "sheets": 5,
   "pdf": 5,
   "miss": []
  },
  "nego": {
-  "form": "1d4e0a25c4a3",
+  "form": "e6a2c4e483a8",
   "doc": "0f3b8ff7c16b",
   "sheets": 2,
   "pdf": 2,
@@ -79,7 +79,7 @@
   ]
  },
  "bareviu": {
-  "form": "48052346bc50",
+  "form": "34f87515891d",
   "doc": "76b206f0bf42",
   "sheets": 5,
   "pdf": 5,
@@ -88,7 +88,7 @@
   ]
  },
  "bakla": {
-  "form": "a46d69aedb59",
+  "form": "cc97f6b03daf",
   "doc": "c7b407afb4b8",
   "sheets": 2,
   "pdf": 2,
@@ -96,5 +96,12 @@
    "Nomor urut,[data-k=no]",
    "Hasil klarifikasi,[data-p^=\"hasil.\"]"
   ]
+ },
+ "cover": {
+  "form": "5a98f2fae08c",
+  "doc": "7170fe3ae6b3",
+  "sheets": 3,
+  "pdf": 3,
+  "miss": []
  }
 }

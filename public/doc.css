@@ -139,3 +139,17 @@ select.pgs.r{color:#c62828}select.pgs.g{color:#1b7a3d}select.pgs.a{color:#b26a00
 .sheet table.b.ind1{margin-left:7mm!important;width:calc(100% - 7mm)!important}
 .sheet p.hl.lj{text-align:justify}
 .sheet p.hl.tb{padding-left:7mm;text-indent:-7mm;margin:0 0 3pt;text-align:left}
+
+/* ---- Cover & daftar isi ---- */
+.sheet .cv1{height:246mm;display:flex;flex-direction:column;align-items:center;justify-content:space-between;text-align:center}
+.sheet .cvlogo img{width:42mm;height:auto;display:block;margin:0 auto 8mm}
+.sheet p.cvt,.sheet p.cvs{font-weight:700;font-size:15pt;line-height:1.4;margin:0;text-align:center}
+.sheet .cvtop{width:100%;margin-top:6mm}
+.sheet table.cvk{width:100%;border-collapse:collapse;text-align:left;font-size:12pt}
+.sheet table.cvk td{padding:3px 4px;vertical-align:top;border:0}.sheet table.cvk td.a{width:27mm}.sheet table.cvk td.c{width:6mm;text-align:center}
+.sheet p.cvh{text-align:center;font-weight:700;font-size:14pt;margin:0 0 12px}
+.sheet ol.di{margin:0;padding-left:8mm}.sheet ol.di>li{margin:0 0 8pt;padding-left:1mm;text-align:justify}
+.sheet ol.dis{list-style:lower-alpha;margin:5pt 0 0;padding-left:9mm}.sheet ol.dis>li{margin:0 0 5pt;text-align:justify}
+.sheet p.cvh2{text-align:center;font-weight:700;margin:0 0 6mm;line-height:1.4}
+.sheet img.cvimg{display:block;max-width:100%;max-height:205mm;margin:0 auto}
+.sheet .cvph{border:2px dashed #c9d3ec;border-radius:10px;padding:40px 20px;text-align:center;color:#7a86a6;font-size:12px}

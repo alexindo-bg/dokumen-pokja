@@ -431,7 +431,7 @@ function renderLetter(l) {
   norm(l); const p = paketOf(l);
   if (!p) return '<p style="padding:40px;text-align:center;color:#888">Pilih atau buat paket dulu (Pengaturan › Paket).</p>';
   const body = R[l.tpl](l, p, vars(l));
-  return l.tpl === 'dmk' ? body : kop() + body;
+  return l.tpl === 'dmk' || l.tpl === 'cover' ? body : kop() + body; // dokumen mini kompetisi & cover tanpa kop surat
 }
 function judul(l) { const p = paketOf(l) || {}, h = ['reviu', 'bukti', 'lap'].includes(l.tpl) ? gv(l, 'hal') : `${TPL[l.tpl].n} ${p.nama || ''}`; return `${(l.tgl || '').replace(/-/g, '')} ${h}`.replace(/[\\/:*?"<>|]/g, '-'); }
 
