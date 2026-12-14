@@ -6,6 +6,7 @@ import snapshot as S
 from playwright.sync_api import sync_playwright
 
 PUTS = []
+WSPUT = []
 
 def main():
     srv, port = S.serve(); fails = []
@@ -17,6 +18,7 @@ def main():
         def route(r):
             u = r.request.url
             if 'auth?a=me' in u: r.fulfill(json={'user': {'id': 'u1', 'name': 'T', 'email': 't@x.id', 'peran': 'pokja', 'admin': True}})
+            elif '/api/ws' in u and r.request.method == 'PUT': WSPUT.append(r.request.post_data); r.fulfill(json={'v': 2})
             elif '/api/ws' in u: r.fulfill(json={'v': 1, 'data': None})
             elif '/api/nomor?y=' in u and r.request.method == 'GET': r.fulfill(json={'rows': [{'y': 2026, 'no': 5085, 'tgl': '2026-12-03', 'pic': '', 'lid': '', 'perihal': '', 'paket': ''}, {'y': 2026, 'no': 5084, 'tgl': '2026-12-01', 'pic': 'Gembong', 'lid': 'x1', 'perihal': 'BA Hasil Evaluasi', 'paket': 'Pengadaan Senyawa Humat', 'by': 'Gembong R'}]})
             elif '/api/nomor' in u and r.request.method == 'PUT': PUTS.append(r.request.post_data); r.fulfill(json={})
@@ -176,13 +178,12 @@ def main():
         pg, errs = fresh(); pg.evaluate(COVSEED); pg.wait_for_timeout(800)
         doc = lambda: pg.evaluate("()=>[...document.querySelectorAll('.sheet')].map(e=>e.innerText).join('\\n')")
         ck('cover terdaftar setelah Laporan di daftar jenis surat', pg.evaluate("()=>KEYS.indexOf('cover')===KEYS.indexOf('lap')+1"))
-        ck('cover: tepat 3 halaman & tanpa kop surat', pg.evaluate("()=>document.querySelectorAll('.sheet').length")==3 and 'SEKRETARIAT JENDERAL' not in doc())
+        ck('cover: tepat 2 halaman (cover + daftar isi) & tanpa kop surat', pg.evaluate("()=>document.querySelectorAll('.sheet').length")==2 and 'SEKRETARIAT JENDERAL' not in doc())
         d = doc()
         ck('cover: nama paket, pagu, HPS, pelaksana, harga penawaran terisi', all(x in d for x in ['PENGADAAN BANTUAN DOLOMIT', 'Rp 16.326.702.000,00', 'Rp 16.323.593.759,00', 'PT. Adhi Hidayah Hutama', 'Rp 13.602.951.625,00', 'Tiga belas miliar']))
         ck('daftar isi: nomor & tanggal surat paket terisi otomatis', all(x in d for x in ['3875/', '4431/', '4432/', '4771/', '4550/', '4621/', '18 November 2026', '24 November 2026', 'B-1004/SR.340/B.4/11/2026']))
         ck('Dokumen Penawaran hanya milik pemenang (+ rinciannya)', 'Dokumen Penawaran Penyedia (PT. Adhi Hidayah Hutama)' in d and 'Surat Penawaran' in d and 'Dokumen Kualifikasi' in d)
         ck('peserta lain TIDAK ikut dalam berkas cover', 'Peserta Lain' not in d and 'Tani Jaya' not in d and 'Subur' not in d)
-        ck('caption papan peringkat: ID RUP & rentang tayang', 'ID RUP: 68337569' in d and '20 s.d. 23 November 2026' in d)
         pg.evaluate("()=>{const l=D.surat.find(x=>x.id==='lp1'); l.win='gagal'; rerender();}"); pg.wait_for_timeout(500); d = doc()
         ck('tanpa pemenang: Pelaksana, Harga, Dokumen Penawaran, Undangan tidak tampil', not any(x in d for x in ['Pelaksana', 'Harga Penawaran', 'Dokumen Penawaran Penyedia', 'Undangan Pembuktian']), d[:300])
         pg.evaluate("()=>{const l=D.surat.find(x=>x.id==='lp1'); l.win=''; rerender();}"); pg.wait_for_timeout(300)
@@ -192,17 +193,67 @@ def main():
         ck('centang dokumen: BA Hasil Evaluasi bisa disembunyikan', 'Berita Acara Hasil Evaluasi' not in doc())
         pg.evaluate("()=>{const i=D.surat.findIndex(x=>x.id==='bk2'); D.surat.splice(i,1); L.cvi_eval=true; rerender();}"); pg.wait_for_timeout(300)
         ck('BA Klarifikasi Teknis tersembunyi bila belum dibuat', 'Klarifikasi Teknis' not in doc())
-        from PIL import Image
-        Image.effect_noise((1800, 900), 60).convert('RGB').save('/tmp/_papan.png')
-        pg.set_input_files('[data-cvfile]', '/tmp/_papan.png'); pg.wait_for_timeout(1500)
-        info = pg.evaluate("()=>({u:(L.cvImg||'').slice(0,22),n:(L.cvImg||'').length,img:document.querySelectorAll('.sheet img.cvimg').length})")
-        ck('gambar diunggah, dikompres JPEG <700KB, tampil di halaman 3', info['u'] == 'data:image/jpeg;base64' and 0 < info['n'] < 700000 and info['img'] == 1, info)
+        pos = lambda t: doc().index(t)
+        a0 = pos('Undangan Pembuktian') < pos('Berita Acara Pembuktian dan Klarifikasi')
+        pg.evaluate("()=>document.querySelector('[data-cvmv=\"bukti|-1\"]').click()"); pg.wait_for_timeout(300)
+        ck('urutan: butir Undangan Pembuktian (no.5) naik satu tingkat', a0 and pos('Undangan Pembuktian') < pos('Dokumen Penawaran Penyedia'), (a0))
+        ck('urutan tersimpan di surat (cvOrd) & tombol naik/turun aktif sesuai posisi', pg.evaluate("()=>Array.isArray(L.cvOrd)&&L.cvOrd.indexOf('bukti')<L.cvOrd.indexOf('tawar')"))
+        pg.evaluate("()=>{for(let i=0;i<8;i++){const b=document.querySelector('[data-cvmv=\"bukti|1\"]'); if(b&&!b.disabled) b.click();}}"); pg.wait_for_timeout(400)
+        ck('urutan: turunkan sampai butir terakhir', pos('Undangan Pembuktian') > pos('Laporan Hasil Katalog Elektronik'))
+        ck('tombol turun nonaktif pada butir terakhir', pg.evaluate("()=>document.querySelector('[data-cvmv=\"bukti|1\"]').disabled"))
+        pg.evaluate("()=>{document.querySelector('[data-k=cvi_bukti]').click()}"); pg.wait_for_timeout(300)
+        nums = pg.evaluate("()=>[...document.querySelectorAll('.cvr:not(.off) .cvn')].map(x=>+x.textContent)")
+        ck('butir yang disembunyikan tidak tampil & penomoran di form tetap berurutan 1..n', 'Undangan Pembuktian' not in doc() and nums == list(range(1, len(nums) + 1)) and len(nums) >= 6, nums)
+        pg.evaluate("()=>{document.querySelector('[data-k=cvi_bukti]').click()}"); pg.wait_for_timeout(300)
+        ck('butir yang ditampilkan lagi kembali ke posisi pilihan terakhir', pos('Undangan Pembuktian') > pos('Laporan Hasil Katalog Elektronik'))
+        pg.evaluate("()=>{L.cvXtra='Dokumen Tambahan A'; rerender();}"); pg.wait_for_timeout(300)
+        ck('dokumen lain ikut masuk daftar urutan', pg.evaluate("()=>!!document.querySelector('[data-cvmv=\"x0|-1\"]')") and 'Dokumen Tambahan A' in doc())
+        ck('halaman 3 (papan peringkat) tidak ada lagi', 'Papan Peringkat Mini Kompetisi' not in doc() and not pg.evaluate("()=>!!document.querySelector('[data-cvfile],.cvimg')"))
         pg.emulate_media(media='print'); pg.pdf(path='/tmp/_cv.pdf', prefer_css_page_size=True, print_background=True)
         pgs = int(subprocess.run(['pdfinfo', '/tmp/_cv.pdf'], capture_output=True, text=True).stdout.split('Pages:')[1].split()[0])
-        ck('PDF cover: 3 halaman (sama dengan pratinjau)', pgs == 3, pgs)
+        ck('PDF cover: 2 halaman (sama dengan pratinjau)', pgs == 2, pgs)
         t1 = subprocess.run(['pdftotext', '-f', '1', '-l', '1', '/tmp/_cv.pdf', '-'], capture_output=True, text=True).stdout
         ck('PDF cover: halaman 1 berisi judul, tanpa nomor halaman', 'DOKUMEN MINI KOMPETISI' in t1 and 'Hal.' not in t1)
         ck('tanpa error JS (cover)', not errs, errs[:2]); pg.close()
+        # 13. Beranda: kalender (kegiatan otomatis) & catatan
+        pg, errs = fresh()
+        pg.evaluate("""()=>{ const p=D.paket[0]; p.waktu='2026-12-20';
+          D.surat.push({id:'bu1',pid:'p1',tpl:'bukti',tgl:'2026-12-02',no:'4431',tglKeg:'2026-12-09',jam:'10.00 WIB',ts:3,angs:[]},
+            {id:'bk1',pid:'p1',tpl:'bakla',tgl:'2026-12-02',no:'4432',cara:'Daring',tglKeg:'2026-12-09',ts:4,angs:[],hadir:[]},
+            {id:'lp1',pid:'p1',tpl:'lap',tgl:'2026-12-03',no:'4621',ts:6,angs:[],pes:[],win:'',mulai:'2026-12-04T10:00',selesai:'2026-12-08T10:00'});
+          L=null; view='home'; shell(); }"""); pg.wait_for_timeout(700)
+        q = lambda sel: pg.evaluate("(s)=>document.querySelectorAll(s).length", sel)
+        ck('beranda memuat kalender & catatan di bawah ringkasan', q('#agd .ag-g') == 1 and q('#agd .ag-add') == 1 and pg.evaluate("()=>document.querySelector('#main .sg').nextElementSibling.id")=='agd')
+        ck('kalender: bulan berjalan & hari ini ditandai', 'Desember 2026' in pg.evaluate("()=>document.querySelector('#agd .agn b').textContent") and pg.evaluate("()=>document.querySelector('#agd .ag-d.now').textContent.trim()[0]")=='4')
+        ck('kalender: titik kegiatan pada tanggal surat/paket (8, 9, 20 Des)', all(pg.evaluate("(d)=>!!document.querySelector('[data-ag=\\\"sel:2026-12-'+d+'\\\"] .ag-dots i.b')", d) for d in ['08', '09', '20']))
+        pg.click('[data-ag="sel:2026-12-09"]'); pg.wait_for_timeout(200)
+        evs = pg.evaluate("()=>[...document.querySelectorAll('#agd .ag-day .ag-ev b')].map(x=>x.textContent)")
+        ck('kegiatan otomatis: pembuktian tampil sekali (undangan & BA tidak ganda)', evs == ['Pembuktian & klarifikasi kualifikasi'], evs)
+        pg.click('[data-ag="sel:2026-12-08"]'); pg.wait_for_timeout(150)
+        ck('kegiatan otomatis: penayangan berakhir dari Laporan', pg.evaluate("()=>document.querySelector('#agd .ag-day').innerText.includes('Penayangan berakhir')"))
+        pg.click('#agd .ag-ev[data-ag]'); pg.wait_for_timeout(500)
+        ck('klik kegiatan membuka suratnya', pg.evaluate("()=>view==='surat' && L && L.id==='lp1'"))
+        pg.evaluate("()=>{L=null; view='home'; shell();}"); pg.wait_for_timeout(500)
+        pg.click('[data-ag="sel:2026-12-10"]'); WSPUT.clear()
+        pg.fill('#agtx', 'Siapkan berkas klarifikasi'); pg.keyboard.press('Enter'); pg.wait_for_timeout(1500)
+        ck('catatan: Enter menambah & tanggal terpilih terisi otomatis', pg.evaluate("()=>JSON.stringify((D.agenda||[]).map(x=>[x.teks,x.tgl,x.done]))") == '[["Siapkan berkas klarifikasi","2026-12-10",false]]')
+        ck('catatan: tersimpan ke server (PUT ws)', any('Siapkan berkas klarifikasi' in (x or '') for x in WSPUT))
+        ck('catatan: titik kuning muncul di kalender', q('[data-ag="sel:2026-12-10"] .ag-dots i.a') == 1)
+        pg.evaluate("()=>{const x=document.querySelector('#mkx'); if (x) x.click();}")  # paket contoh dianggap baru: tutup dialog Monitoring
+        pg.fill('#agtx', 'Catatan lama'); pg.fill('#agdt', '2026-12-01'); pg.click('[data-ag="add"]'); pg.wait_for_timeout(300)
+        ck('catatan lewat tanggal ditandai merah (terlambat)', q('#agd .ag-c.late') == 1)
+        pg.fill('#agtx', 'Tanpa tanggal'); pg.fill('#agdt', ''); pg.click('[data-ag="add"]'); pg.wait_for_timeout(300)
+        order = pg.evaluate("()=>[...document.querySelector('#agd .ag-list').querySelectorAll('.ag-t')].map(x=>x.textContent)")
+        ck('urutan catatan: terlambat dulu, lalu bertanggal, tanpa tanggal terakhir', order == ['Catatan lama', 'Siapkan berkas klarifikasi', 'Tanpa tanggal'], order)
+        pg.evaluate("()=>{const t=document.querySelector('[data-nid]'); t.textContent='Catatan lama (diedit)'; t.dispatchEvent(new FocusEvent('focusout',{bubbles:true}));}"); pg.wait_for_timeout(200)
+        ck('catatan: bisa diedit langsung', pg.evaluate("()=>D.agenda.some(x=>x.teks==='Catatan lama (diedit)')"))
+        pg.evaluate("()=>document.querySelector('[data-ag^=\"done:\"]').click()"); pg.wait_for_timeout(300)
+        ck('catatan: centang selesai memindahkan ke "Selesai (1)"', pg.evaluate("()=>D.agenda.filter(x=>x.done).length")==1 and 'Selesai (1)' in pg.evaluate("()=>document.querySelector('.ag-sel').innerText"))
+        pg.evaluate("()=>document.querySelector('[data-ag=\"del:'+D.agenda.find(x=>x.teks==='Tanpa tanggal').id+'\"]').click()"); pg.wait_for_timeout(200)
+        ck('catatan: hapus', pg.evaluate("()=>D.agenda.length")==2)
+        pg.click('[data-ag="nav:1"]'); ck('kalender: bulan berikutnya', 'Januari 2027' in pg.evaluate("()=>document.querySelector('#agd .agn b').textContent"))
+        pg.click('[data-ag="nav:0"]'); ck('kalender: tombol Hari ini kembali ke bulan berjalan', 'Desember 2026' in pg.evaluate("()=>document.querySelector('#agd .agn b').textContent"))
+        ck('tanpa error JS (beranda)', not errs, errs[:2]); pg.close()
         b.close()
     print('\nSEMUA LULUS' if not fails else f'\n{len(fails)} GAGAL: {fails}'); sys.exit(1 if fails else 0)
 main()
