@@ -147,6 +147,8 @@ select.pgs.r{color:#c62828}select.pgs.g{color:#1b7a3d}select.pgs.a{color:#b26a00
 .sheet .cvtop{width:100%;margin-top:6mm}
 .sheet table.cvk{width:100%;border-collapse:collapse;text-align:left;font-size:12pt}
 .sheet table.cvk td{padding:3px 4px;vertical-align:top;border:0}.sheet table.cvk td.a{width:27mm}.sheet table.cvk td.c{width:6mm;text-align:center}
+.sheet table.cvk tr.bh td{padding:6px 4px 1px}.sheet table.cvk .sp{display:block;height:3mm}
+.sheet table.cvk.sm{font-size:10.5pt}.sheet table.cvk.sm td{padding:2px 4px}.sheet table.cvk.xs{font-size:9.5pt}.sheet table.cvk.xs td{padding:1px 4px}
 .sheet p.cvh{text-align:center;font-weight:700;font-size:14pt;margin:0 0 12px}
 .sheet ol.di{margin:0;padding-left:8mm}.sheet ol.di>li{margin:0 0 8pt;padding-left:1mm;text-align:justify}
 .sheet ol.dis{list-style:lower-alpha;margin:5pt 0 0;padding-left:9mm}.sheet ol.dis>li{margin:0 0 5pt;text-align:justify}
