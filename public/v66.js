@@ -5,7 +5,7 @@
   const PEM = ['Tender', 'Mini Kompetisi', 'Negosiasi'], DEF = 'Mini Kompetisi';
   const SET = {
     'Mini Kompetisi': ['reviu', 'bareviu', 'dmk', 'ubah', 'eval', 'batal', 'bukti', 'bakla', 'lap', 'cover'],
-    Negosiasi: ['reviu', 'bareviu', 'eval', 'nego', 'bukti', 'bakla', 'lap', 'cover'],
+    Negosiasi: ['reviu', 'bareviu', 'nego', 'bukti', 'bakla', 'lap', 'cover'],
     Tender: ['reviu', 'bareviu', 'bukti', 'tender'],
   };
 
@@ -50,16 +50,13 @@
     if ($('#fm')) rerender(); else shell();
   }, true);
 
-  /* ---- surat Evaluasi baru di paket Negosiasi langsung bermode Negosiasi ---- */
-  onNewLetter((l, tpl) => { if (tpl === 'eval' && l.evMode === undefined && pemOf(paketOf(l)) === 'Negosiasi') l.evMode = 'nego'; });
-
   /* ---- langkah berikutnya di riwayat paket ---- */
   const _pi = pktInfo, _pn = pktNext;
   pktInfo = function (pid) { const I = _pi.apply(this, arguments); I.pid = pid; return I; };
   pktNext = function (I) {
     const p = D.paket.find((x) => x.id === I.pid), pm = pemOf(p);
     if (pm === 'Tender' && !I.lap) return { t: 'Dokumen Tender masih kosong. Undangan dan reviu dokumen persiapan tersedia seperti biasa.', b: 'Buat undangan reviu', tpl: 'reviu', b2: ['Dokumen tender (kosong)', 'tender', {}] };
-    if (pm === 'Negosiasi' && !I.lap && !I.ev && !I.last) return { t: 'Paket Negosiasi — isi BA hasil evaluasi, lalu BA kesepakatan negosiasi harga.', b: 'Isi BA hasil evaluasi', tpl: 'eval', ex: { evMode: 'nego' }, b2: ['BA kesepakatan negosiasi harga', 'nego', {}] };
+    if (pm === 'Negosiasi' && !D.surat.some((x) => x.pid === I.pid && x.tpl === 'nego')) return { t: 'Paket Negosiasi — buat BA kesepakatan negosiasi harga.', b: 'Buat BA Negosiasi', tpl: 'nego' };
     return _pn.apply(this, arguments);
   };
 

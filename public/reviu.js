@@ -209,7 +209,7 @@ FB.bareviu = function () {
 const _rl4 = renderLetter;
 renderLetter = function (l) { let h = _rl4(l); if (l.tpl === 'bareviu' && l.tambah) h = h.replace('<p>Demikian', `<p>${nl(l.tambah)}</p><p>Demikian`); return h; };
 onNewLetter((l, tpl, from) => { if (tpl === 'bareviu' && !(from && from.tpl === 'bareviu')) { l.rvTemuan = []; l.rvDocs = {}; } });
-onMissing((m) => { if (L.tpl === 'bareviu' && !angOf(L).length) m.push(['Anggota Pokja', '#angq']); });
+onMissing((m) => { if (L.tpl === 'bareviu' && angOf(L).length < MINANG()) m.push([`Anggota Pokja (minimal ${MINANG()})`, '#angq']); });
 const rvSet = (k, h) => { const e = $('#rvs-' + k); if (e) e.innerHTML = h; };
 onWire((f) => {
   f.addEventListener('change', async (e) => {

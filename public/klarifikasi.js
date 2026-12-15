@@ -31,7 +31,7 @@ function bkInit(l) {
   l.fotos ??= []; l.tim ??= '';
 }
 onNewLetter((l, tpl) => { if (tpl === 'bakla') bkInit(l); });
-onMissing((m) => { if (L.tpl === 'bakla') { if (!L.kepada) m.push(['Nama penyedia', '[data-k=kepada]']); if (!L.tglKeg) m.push(['Tanggal klarifikasi', '[data-k=tglKeg]']); if (!(L.hasil || []).some((x) => (x.judul || '').trim() || (x.isi || '').trim())) m.push(['Hasil klarifikasi', '[data-p^="hasil."]']); if (!angOf(L).length) m.push(['Anggota Pokja', '#angq']); } });
+onMissing((m) => { if (L.tpl === 'bakla') { if (!L.kepada) m.push(['Nama penyedia', '[data-k=kepada]']); if (!L.tglKeg) m.push(['Tanggal klarifikasi', '[data-k=tglKeg]']); if (!(L.hasil || []).some((x) => (x.judul || '').trim() || (x.isi || '').trim())) m.push(['Hasil klarifikasi', '[data-p^="hasil."]']); if (angOf(L).length < MINANG()) m.push([`Anggota Pokja (minimal ${MINANG()})`, '#angq']); } });
 
 /* ---------- dokumen ---------- */
 const bkTitle = (l) => l.judulBA || (bkDar(l) ? 'BERITA ACARA PEMBUKTIAN DAN KLARIFIKASI\nMINI KOMPETISI PADA PENGADAAN BARANG' : 'BERITA ACARA KLARIFIKASI TEKNIS');

@@ -300,7 +300,7 @@ onMissing((m) => {
   if (t === 'nego') {
     if (!L.prov) m.push(['Penyedia negosiasi', '[data-k=prov]']);
     if (!(L.prods2 || []).some((x) => x.nama && fl(x.vol) && fl(x.hNego))) m.push(['Produk & harga negosiasi', '[data-p^="prods2."]']);
-    if (!angOf(L).length) m.push(['Anggota Pokja', '#angq']);
+    if (angOf(L).length < MINANG()) m.push([`Anggota Pokja (minimal ${MINANG()})`, '#angq']);
   }
 });
 
