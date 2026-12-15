@@ -187,7 +187,7 @@ onWire((f) => {
     if (d.pk2 === 'toggle') { UI.pke = !UI.pke; rerender(); }
     else if (d.pk2 === 'riwayat') { curPk = L.pid; view = 'pkt'; shell(); }
     else if (d.pk2 === 'baru') { const n = { id: uid(), nama: 'Paket baru', instansi: S().instansi, pejabatST: S().pejabat, metode: 'Itemized', jenis: 'Barang', sumber: 'APBN', tahun: String(new Date().getFullYear()) }; D.paket.push(n); L.pid = n.id; UI.pke = true; dirty(); rerender(); }
-    else if (d.ng) { const [c, i] = d.ng.split(':'); const a = (L.prods2 ||= []); if (c === 'add') a.push(defN()); else if (c === 'rm' && a.length > 1) a.splice(+i, 1); rerender(); }
+    else if (d.ng) { const [c, i] = d.ng.split(':'); if (c === 'oadd' || c === 'orm') { ongList(); if (c === 'oadd') L.ongs.push(defO()); else L.ongs.splice(+i, 1); delete L.ongT; delete L.ongN; delete L.berat; rerender(); return; } const a = (L.prods2 ||= []); if (c === 'add') a.push(defN()); else if (c === 'rm' && a.length > 1) a.splice(+i, 1); rerender(); }
     else if (d.pkrm) { L.pkts = (L.pkts || []).filter((q) => q !== d.pkrm); rerender(); }
     else if (d.catpick) { const [a, b, c] = d.catpick.split('|'); Object.assign(L, { kat1: a, kat2: b, kat3: c, katMode: 'Katalog INAPROC (Kementan)' }); rerender(); }
   });
@@ -233,7 +233,7 @@ const guessTayang = (pid, tpl) => {
 };
 onNewLetter((l, tpl, from) => {
   if (['eval', 'batal', 'ubah', 'nego'].includes(tpl) && l.pid && !l.tayang) l.tayang = guessTayang(l.pid, tpl);
-  if (tpl === 'nego') { l.prods2 ||= [defN()]; l.ppn ??= '11'; }
+  if (tpl === 'nego') { l.prods2 ||= [defN()]; l.ongs ||= [defO()]; l.ppn ??= '11'; }
   if (tpl === 'lap' && l.pid) { const I = pktInfo(l.pid); if (I.tn.some((t) => t.st === 'batal' || (t.st === 'gagal' && I.tn.length > 1))) l.ulang = true; const u = lastOf(l.pid, 'ubah'); const ub = u && (u.items || []).filter((x) => x.t === 'tayang' && x.baru).pop(); if (ub && !l.selesai) l.selesai = ub.baru; }
 });
 const openNew = (tpl, pid, ex) => openLetter(Object.assign(newLetter(tpl, { pid }), ex || {}));
@@ -273,7 +273,7 @@ function pktDetail() {
   const p = D.paket.find((x) => x.id === curPk), I = pktInfo(p.id), nx = pktNext(I);
   const kv2 = [['Satuan kerja', p.satker], ['HPS', rp(num(p.hps))], ...(p.hpsProduk ? [['HPS produk', `${rp(num(p.hpsProduk))} × ${idn(dnum(p.qty) || 1)} ${esc(p.sat || '')}`.trim()]] : []), ['Pagu', rp(num(p.pagu))], ['Surat tugas', p.stNo ? `${p.stNo} · ${tgl(p.stTgl)}` : '—'], ['Mini kompetisi', `<i>${esc(p.metode || 'Itemized')}</i>, 1 item`], ['Kode RUP', p.rup || '—'], ['Lokasi', p.lokasi || '—'], ['Penyelesaian', p.waktu ? tgl(p.waktu) : '—']];
   const btn = (b, tpl, ex, open) => `<button class="btn p" style="width:100%;margin:6px 0" data-nx="${open ? 'o:' + open : 'n:' + tpl}" data-ex='${JSON.stringify(ex || {})}'>${esc(b)}</button>`;
-  $('#main').innerHTML = `<a id=bk>‹ Semua paket</a><div class=head style="margin-top:6px;align-items:flex-start"><h1 style="max-width:760px;line-height:1.2">${esc(p.nama)}</h1><span style="margin-left:auto;display:flex;gap:8px;align-items:center"><small class=m>Progress</small>${pgSel(p, I)}</span><select id=mk style="max-width:240px"><option value="">+ Buat surat di paket ini…</option>${KEYS.map((k) => `<option value=${k}>${esc(TPL[k].n)}</option>`).join('')}</select></div>
+  $('#main').innerHTML = `<a id=bk>‹ Semua paket</a><div class=head style="margin-top:6px;align-items:flex-start"><h1 style="max-width:760px;line-height:1.2">${esc(p.nama)}</h1><span style="margin-left:auto;display:flex;gap:8px;align-items:center"><small class=m>Progress</small>${pgSel(p, I)}</span><select id=mk style="max-width:240px"><option value="">+ Buat surat di paket ini…</option>${keysFor(p.id).map((k) => `<option value=${k}>${esc(TPL[k].n)}</option>`).join('')}</select></div>
   <div class=kvh>${kv2.map(([a, b]) => `<div><small>${a}</small><b>${typeof b === 'string' && b.includes('<i>') ? b : esc(b || '—')}</b></div>`).join('')}</div>
   <div class=gr2><div class=card><h3>Papan riwayat</h3><p class=muted style="margin-top:-8px">Setiap kolom satu tahap pemilihan: tayang, pembatalan, atau selesai.</p>${pktBoard(I)}</div>
   <div class=card><h3>Langkah berikutnya</h3>${nx ? `<p class=muted>${esc(nx.t)}</p>${btn(nx.b, nx.tpl, nx.ex, nx.open)}${nx.b2 ? `<button class=btn style="width:100%;margin:2px 0" data-nx="n:${nx.b2[1]}" data-ex='${JSON.stringify(nx.b2[2])}'>${esc(nx.b2[0])}</button>` : ''}${nx.c ? `<p><a data-nx="n:${nx.c[1]}" data-ex='${JSON.stringify(nx.c[2])}'>${esc(nx.c[0])}</a></p>` : ''}` : '<p class=muted>Semua tahap sudah selesai ✓</p>'}</div></div>
@@ -306,40 +306,61 @@ onMissing((m) => {
 
 /* ---------- BA Kesepakatan Negosiasi Harga ---------- */
 const defN = () => ({ nama: '', vol: '', sat: '', hTayang: '', hNego: '' });
+const defO = () => ({ tujuan: '', vol: '', sat: 'kg', hTayang: '', hNego: '', jml: '' });
+const rn2 = (n) => 'Rp ' + (Math.round((+n || 0) * 100) / 100).toLocaleString('id-ID', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+/* ongkos kirim: banyak tujuan dengan volume berbeda. Data lama (ongT/ongN/berat = satu baris total) dibaca sebagai satu baris. */
+function ongRows(l) {
+  const src = Array.isArray(l.ongs) ? l.ongs : (fl(l.ongT) || fl(l.ongN) || fl(l.berat)) ? [{ tujuan: '', vol: l.berat || '', sat: 'kg', tot: 1, jmlT: l.ongT, jml: l.ongN }] : [];
+  return src.filter((x) => x.tujuan || fl(x.vol) || fl(x.hTayang) || fl(x.hNego) || fl(x.jml) || fl(x.jmlT)).map((x) => {
+    const vol = fl(x.vol);
+    if (x.tot) return { ...x, vol, tT: fl(x.jmlT), tN: fl(x.jml), jmlT: fl(x.jmlT), jmlN: fl(x.jml), tot: 1 };
+    const tT = fl(x.hTayang), tN = fl(x.hNego), ov = String(x.jml ?? '').trim() !== '';
+    return { ...x, vol, tT, tN, jmlT: vol * tT, jmlN: ov ? fl(x.jml) : vol * tN };
+  });
+}
 function negoCalc(l) {
-  const ps = l.prods2 || [], sum = (f) => ps.reduce((a, x) => a + f(x), 0);
-  const barang = sum((x) => fl(x.vol) * fl(x.hNego)), barangT = sum((x) => fl(x.vol) * fl(x.hTayang)), ongT = fl(l.ongT), ongN = fl(l.ongN);
+  const ps = l.prods2 || [], sum = (f) => ps.reduce((a, x) => a + f(x), 0), og = ongRows(l);
+  const barang = sum((x) => fl(x.vol) * fl(x.hNego)), barangT = sum((x) => fl(x.vol) * fl(x.hTayang)), ongT = og.reduce((a, x) => a + x.jmlT, 0), ongN = og.reduce((a, x) => a + x.jmlN, 0);
   const rate = l.ppn === '' || l.ppn == null ? 11 : fl(l.ppn), base = (l.ppnB ? barang : 0) + ((l.ppnO ?? true) ? ongN : 0);
-  const ppn = Math.round((base * rate) / 100), akhir = Math.round(barang + ongN + ppn), ov = fl(l.akhirOv);
-  return { barang, barangT, ongT, ongN, rate, ppn, akhir, final: ov || akhir };
+  const ppn = Math.round((base * rate) / 100), akhir = Math.round(barang + ongN + ppn), ov = fl(l.akhirOv), final = ov || akhir;
+  const hps = num((paketOf(l) || {}).hps), selisih = hps ? hps - final : 0;
+  return { barang, barangT, ongT, ongN, rate, ppn, akhir, final, hps, selisih, pct: hps ? (selisih / hps) * 100 : 0 };
 }
 const ngBox = (l) => { const c = negoCalc(l); return `Barang (volume × harga negosiasi) <b style="float:right">${rn(c.barang)}</b><br>Ongkos kirim <b style="float:right">${rn(c.ongN)}</b><br>PPN ${c.rate}% <b style="float:right">${rn(c.ppn)}</b><br><b>Nilai akhir (dihitung)</b> <b style="float:right">${c.akhir ? rn(c.akhir) : '—'}</b>`; };
 const tglKata = (s) => { const d = pd(s || today()); return `${hari(s || today())} tanggal ${d.getDate()} (${tb(d.getDate())}) bulan ${BL[d.getMonth()]} tahun ${d.getFullYear()} (${tb(d.getFullYear())})`; };
 R.nego = function (l, p) {
-  const c = negoCalc(l), ps = (l.prods2 || []).filter((x) => x.nama || x.vol || x.hNego), nm = l.kegiatan || p.nama;
+  const c = negoCalc(l), ps = (l.prods2 || []).filter((x) => x.nama || x.vol || x.hNego), nm = l.kegiatan || p.nama, og = ongRows(l);
   const akun = (D.pokja.find((x) => x.id === l.akun) || angOf(l)[0]?.p || {}).nama || '......';
   const n0 = (x) => (fl(x) ? Math.round(fl(x) * 100) / 100 : 0).toLocaleString('id-ID');
-  const trs = ps.map((x, i) => `<tr><td style="text-align:center">${i + 1}</td><td>${esc(x.nama)}</td><td style="text-align:right">${n0(x.vol)}</td><td>${esc(x.sat)}</td><td style="text-align:right">${rn(fl(x.hTayang))}</td><td style="text-align:right">${rn(fl(x.hNego))}</td><td style="text-align:right">${rn(fl(x.vol) * fl(x.hNego))}</td></tr>`).join('') || '<tr><td colspan=7 style="height:26px"></td></tr>';
-  const tot = (lb, v) => `<tr><td colspan=6 style="text-align:right"><b>${lb}</b></td><td style="text-align:right"><b>${v}</b></td></tr>`;
-  const ong = fl(l.ongT) || fl(l.ongN) ? `<tr><td></td><td colspan=3>Ongkos Kirim${fl(l.berat) ? ` (${n0(l.berat)} kg)` : ''}</td><td style="text-align:right">${rn(c.ongT)}</td><td style="text-align:right">${rn(c.ongN)}</td><td style="text-align:right">${rn(c.ongN)}</td></tr>` : '';
+  const nw = 'white-space:nowrap;text-align:right';
+  const trs = ps.map((x, i) => `<tr><td style="text-align:center">${i + 1}</td><td class=kt>${esc(x.nama)}</td><td style="${nw}">${n0(x.vol)}</td><td>${esc(x.sat)}</td><td style="${nw}">${rn2(fl(x.hTayang))}</td><td style="${nw}">${rn2(fl(x.hNego))}</td><td style="${nw}">${rn(fl(x.vol) * fl(x.hNego))}</td></tr>`).join('') || '<tr><td colspan=7 style="height:26px"></td></tr>';
+  const ong = og.map((x, i) => `<tr><td></td><td class=kt>Ongkos Kirim${x.tujuan ? ' – ' + esc(x.tujuan) : ''}</td><td style="${nw}">${x.vol ? n0(x.vol) : ''}</td><td>${x.vol ? esc(x.sat || 'kg') : ''}</td><td style="${nw}">${x.tot ? rn(x.tT) : rn2(x.tT)}</td><td style="${nw}">${x.tot ? rn(x.tN) : rn2(x.tN)}</td><td style="${nw}">${rn(x.jmlN)}</td></tr>`).join('');
+  const ongSum = og.length > 1 ? `<tr><td></td><td colspan=5 style="text-align:right">Jumlah Ongkos Kirim</td><td style="${nw}">${rn(c.ongN)}</td></tr>` : '';
+  const tot = (lb, v) => `<tr><td colspan=6 style="text-align:right"><b>${lb}</b></td><td style="${nw}"><b>${v}</b></td></tr>`;
+  const sel = c.hps ? `${c.selisih < 0 ? '-' : ''}${rn(Math.abs(c.selisih))} (${(Math.round(Math.abs(c.pct) * 100) / 100).toLocaleString('id-ID', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}% dari HPS${c.selisih < 0 ? ', melebihi HPS' : ''})` : '......';
   return `<p class=tc style="margin:0">BERITA ACARA HASIL EVALUASI KESEPAKATAN NEGOSIASI HARGA<br>PADA PENGADAAN BARANG</p><p class=tc style="font-weight:400;margin-top:4px">Nomor: ${nomor(l)}</p>
   <p>Pada hari ini ${tglKata(l.tgl)}, kami selaku Kelompok Kerja (Pokja) Pemilihan berdasarkan Surat Tugas ${esc(p.pejabatST || S().pejabat)} Nomor: ${esc(p.stNo)} tanggal ${tgl(p.stTgl)}, pada:</p>
-  ${kv([['Nama Paket', esc(nm)], ['Nama Instansi/Satuan Kerja', esc([p.satker, p.eselon1].filter(Boolean).join(', ') + ' – ' + (p.instansi || S().instansi))], ['Nilai Pagu Anggaran', rn(num(p.pagu))], ['Nilai Harga Perkiraan Sendiri (HPS)', rn(num(p.hps))], ['Sumber Anggaran', esc(p.sumber)], ['Lokasi Pekerjaan/Pengiriman', esc(p.lokasi)], ['Waktu Penyelesaian Pekerjaan', tgl(p.waktu)]], 215)}
-  <p>Dengan ini kami Pokja Pemilihan telah melakukan proses <i>E-Purchasing</i> dengan metode Negosiasi Harga terhadap Pelaku Usaha/Penyedia <b>${esc(l.prov || '......')}</b> melalui Aplikasi Katalog Elektronik dengan rincian sebagai berikut:</p>
-  <table class=b style="margin:6px 0;font-size:10.5pt"><tr><th style="width:30px">No</th><th>Nama Barang/Jasa</th><th style="width:62px">Volume</th><th style="width:56px">Satuan</th><th style="width:15%">Harga Tayang (per satuan)</th><th style="width:15%">Harga Hasil Negosiasi (per satuan)</th><th style="width:17%">Jumlah Hasil Negosiasi</th></tr>${trs}${ong}
-  ${(l.ppnB || (l.ppnO ?? true)) && c.ppn ? `<tr><td></td><td colspan=5>PPN ${c.rate}%${l.ppnB && (l.ppnO ?? true) ? ' atas barang dan ongkos kirim' : l.ppnB ? ' atas barang' : ' atas ongkos kirim'}</td><td style="text-align:right">${rn(c.ppn)}</td></tr>` : ''}${tot('Nilai Akhir Hasil Negosiasi', rn(c.final))}</table>
-  <p style="margin-top:2px">Terbilang: <i>${esc(cap(tb(Math.round(c.final)) || 'nol'))} Rupiah</i></p>
+  ${kv([['Nama Paket', esc(nm)], ['Nama Instansi/Satuan Kerja', esc(`${p.instansi || S().instansi}/${p.satker || ''}`)], ['Nilai Pagu Anggaran', rn(num(p.pagu))], ['Nilai Harga Perkiraan Sendiri (HPS)', rn(num(p.hps))], ['Sumber Anggaran', esc(p.sumber)], ['Lokasi Pekerjaan/Pengiriman', esc(p.lokasi)], ['Waktu Penyelesaian Pekerjaan', tgl(p.waktu)]], 215)}
+  <p style="margin-bottom:0">Dengan ini kami Pokja Pemilihan telah melakukan proses <i>E-Purchasing</i> dengan metode Negosiasi Harga terhadap Pelaku Usaha/Penyedia <b>${esc(l.prov || '......')}</b> melalui Aplikasi Katalog Elektronik dengan Nomor Pesanan <b>${esc(l.noPesanan || '......')}</b>, dengan rincian sebagai berikut:</p>
+  <table class=b style="margin:6px 0;font-size:10pt"><tr><th style="width:28px">No</th><th>Nama Barang/Jasa</th><th style="width:52px">Volume</th><th style="width:44px">Satuan</th><th>Harga Tayang (per satuan)</th><th>Harga Hasil Negosiasi (per satuan)</th><th>Jumlah Hasil Negosiasi</th></tr>${trs}${ong}${ongSum}
+  ${(l.ppnB || (l.ppnO ?? true)) && c.ppn ? `<tr><td></td><td colspan=5>PPN ${c.rate}%${l.ppnB && (l.ppnO ?? true) ? ' atas barang dan ongkos kirim' : l.ppnB ? ' atas barang' : ' atas ongkos kirim'}</td><td style="${nw}">${rn(c.ppn)}</td></tr>` : ''}${tot('Nilai Akhir Hasil Negosiasi*', rn(c.final))}</table>
+  <p style="margin:2px 0 4pt">Terbilang: <i>${esc(cap(tb(Math.round(c.final)) || 'nol'))} Rupiah</i></p>
+  <p style="margin:0 0 4pt">Selisih Hasil Negosiasi: <b>${sel}</b></p>
+  <p style="font-size:9.5pt;margin:0 0 10pt"><i>*Nilai akhir sudah termasuk dengan pajak sesuai ketentuan berlaku dan biaya pengiriman</i></p>
   <p>Berdasarkan atas proses Negosiasi Harga yang telah dilakukan oleh Pokja Pemilihan menyatakan dan menyepakati bahwa:</p>
   ${ol(['Para anggota Pokja Pemilihan telah melakukan seluruh proses negosiasi dan menyetujui barang/jasa yang telah dilakukan negosiasi kepada Pelaku Usaha/Penyedia pada Aplikasi Katalog Elektronik sesuai ketentuan yang berlaku.', `Pokja Pemilihan menunjuk dan melimpahkan kewenangan kepada Pokja Pemilihan <b>${esc(akun)}</b> <i>(salah satu anggota Pokja Pemilihan)</i> untuk melakukan proses pemilihan Negosiasi pada Aplikasi Katalog Elektronik. Namun, tidak melepaskan segala keputusan dan tanggung jawab setiap anggota Pokja Pemilihan.`, 'Segala keputusan dan tindakan yang disepakati oleh seluruh anggota Pokja Pemilihan pada proses <i>E-Purchasing</i> dengan Metode Negosiasi Harga sebagaimana diatur di dalam Berita Acara ini merupakan kesepakatan bersama yang sah.', 'Apabila terdapat perbedaan antara Berita Acara dengan hasil dalam Aplikasi Katalog Elektronik, maka yang digunakan adalah informasi dan keputusan yang terdapat dalam Berita Acara ini.'])}
   <p>Demikian Berita Acara Hasil Evaluasi Kesepakatan Negosiasi Harga dibuat untuk dipergunakan sebagaimana mestinya.</p>${angTable(l, { num: false })}`;
 };
+const ongList = () => { const og = (L.ongs ||= (Array.isArray(L.ongs) ? L.ongs : (fl(L.ongT) || fl(L.ongN) || fl(L.berat)) ? [{ tujuan: '', vol: L.berat || '', sat: 'kg', tot: 1, jmlT: L.ongT, jml: L.ongN }] : []));
+  const pin = (i, k, lb, ph) => `<div><label>${lb}</label><input data-p="ongs.${i}.${k}" value="${esc(og[i][k] ?? '')}" placeholder="${ph}"></div>`;
+  return og.map((x, i) => x.tot ? `<div class=card2><div class=r1><span class=n>${i + 1}</span><input data-p="ongs.${i}.tujuan" value="${esc(x.tujuan || '')}" placeholder="Tujuan, mis. Kab. Cianjur (kosong = tanpa tujuan)"><button class=ib data-ng="orm:${i}">×</button></div><div class=g2>${pin(i, 'vol', 'Berat/volume', 'mis. 166680')}${pin(i, 'sat', 'Satuan', 'kg')}${pin(i, 'jmlT', 'Ongkir tayang (total)', 'mis. 610050000')}${pin(i, 'jml', 'Ongkir hasil negosiasi (total)', 'mis. 610050000')}</div></div>` : `<div class=card2><div class=r1><span class=n>${i + 1}</span><input data-p="ongs.${i}.tujuan" value="${esc(x.tujuan || '')}" placeholder="Tujuan, mis. Kab. Cianjur"><button class=ib data-ng="orm:${i}">×</button></div><div class=g2>${pin(i, 'vol', 'Volume', 'mis. 32500')}${pin(i, 'sat', 'Satuan', 'kg')}${pin(i, 'hTayang', 'Ongkir tayang /satuan', 'mis. 6000')}${pin(i, 'hNego', 'Ongkir negosiasi /satuan', 'mis. 5923,08')}</div>${pin(i, 'jml', 'Jumlah ongkir (opsional, timpa hasil hitung)', 'mis. 192500000')}</div>`).join(''); };
 FB.nego = function () {
   const ps = (L.prods2 ||= [defN()]);
   const ws = [...new Set(D.surat.filter((s) => s.pid === L.pid && s.tpl === 'eval').map((s) => { norm(s); const w = winnerOf(itemsPes(s), s.items[0].win); return w && w.nama; }).filter(Boolean))];
   const pin = (i, k, lb, ph) => `<div><label>${lb}</label><input data-p="prods2.${i}.${k}" value="${esc(ps[i][k])}" placeholder="${ph}"></div>`;
-  return sec(2, 'Pelaku usaha/penyedia', `<div class=chs>${ws.map((n) => `<span class="ch ${L.prov === n ? 'on' : ''}" data-q="prov=${esc(n)}">${L.prov === n ? '✓ ' : ''}${esc(n)}</span>`).join('')}</div>${fx('prov', 'Nama penyedia', { ph: 'mis. Koperasi Produsen Perwira Cipta Mandiri' })}`)
+  return sec(2, 'Pelaku usaha/penyedia', `<div class=chs>${ws.map((n) => `<span class="ch ${L.prov === n ? 'on' : ''}" data-q="prov=${esc(n)}">${L.prov === n ? '✓ ' : ''}${esc(n)}</span>`).join('')}</div>${fx('prov', 'Nama penyedia', { ph: 'mis. Koperasi Produsen Perwira Cipta Mandiri' })}${fx('noPesanan', 'Nomor Pesanan (Katalog Elektronik)', { ph: 'mis. 1234567/PO/2026' })}`)
     + sec(3, 'Barang/jasa yang dinegosiasikan', ps.map((x, i) => `<div class=card2><div class=r1><span class=n>${i + 1}</span><input data-p="prods2.${i}.nama" value="${esc(x.nama)}" placeholder="Nama produk, mis. Benih Tebu Varietas Bululawang"><button class=ib data-ng="rm:${i}">×</button></div><div class=g2>${pin(i, 'vol', 'Volume', 'mis. 1389000')}${pin(i, 'sat', 'Satuan', 'mis. mata, batang, kg')}${pin(i, 'hTayang', 'Harga tayang /satuan', 'mis. 166')}${pin(i, 'hNego', 'Harga hasil negosiasi /satuan', 'mis. 131')}</div></div>`).join('') + '<p><a data-ng="add:0">+ Tambah produk</a></p>')
-    + sec(4, 'Ongkos kirim & pajak', `<div class=g2>${fx('ongT', 'Ongkir tayang (total)', { ph: 'mis. 610050000' })}${fx('ongN', 'Ongkir hasil negosiasi', { ph: 'mis. 610050000' })}${fx('berat', 'Berat kiriman (kg)', { ph: 'mis. 166680' })}${fx('ppn', 'Tarif PPN (%)', { val: '11' })}</div>${chk('ppnB', 'PPN atas barang', false)}${chk('ppnO', 'PPN atas ongkos kirim', true)}<div class=zb id=ngc>${ngBox(L)}</div>${fx('akhirOv', 'Timpa nilai akhir (kosong = pakai hasil hitung)', { ph: 'mis. 610050000' })}`)
+    + sec(4, 'Ongkos kirim & pajak', `<p class=muted style="margin:0 0 6px">Ongkos kirim ke banyak tujuan dengan volume berbeda: tambahkan satu baris per tujuan. Semuanya tampil di dalam tabel.</p>${ongList()}<p><a data-ng="oadd:0">+ Tambah tujuan pengiriman</a></p><div class=g2>${fx('ppn', 'Tarif PPN (%)', { val: '11' })}</div>${chk('ppnB', 'PPN atas barang', false)}${chk('ppnO', 'PPN atas ongkos kirim', true)}<div class=zb id=ngc>${ngBox(L)}</div>${fx('akhirOv', 'Timpa nilai akhir (kosong = pakai hasil hitung)', { ph: 'mis. 610050000' })}`)
     + sec(5, 'Nomor & tanggal', numBox('Tanggal BA'))
     + more('Lainnya — anggota Pokja & tanda tangan, pemegang akun katalog', `${angPanel()}<div class=fld><label>Pokja pemegang akun katalog <span class=muted>(butir 2 kesepakatan)</span></label><select data-k=akun>${L.angs.map((a) => { const q = D.pokja.find((x) => x.id === a.id); return q ? `<option value="${q.id}" ${q.id === L.akun ? 'selected' : ''}>${esc(q.nama)}</option>` : ''; }).join('')}</select></div>${kertasBln()}`);
 };
@@ -394,7 +415,7 @@ R.dmk = function (l, p, v) {
   h = h.replace(`<tr><td>1</td><td>${esc(p.nama)}</td><td style="text-align:center">${esc(p.rup)}</td></tr>`, ps.map((q, i) => `<tr><td>${i + 1}</td><td>${esc(q.nama)}</td><td style="text-align:center">${esc(q.rup)}</td></tr>`).join(''));
   h = h.replace('1 (satu) paket', `${n} (${tb(n)}) paket`);
   const kb = lines(l.kbli);
-  if (l.kbliOn && kb.length) h = h.replace(/(Kategori Tingkat III<\/th><td>[^<]*<\/td><\/tr><\/table>)/, `$1<p class=dm2 style="margin:8px 0 2px">Klasifikasi Baku Lapangan Usaha Indonesia (KBLI) yang dipersyaratkan bagi Penyedia Katalog:</p>${ol(kb.map(esc), 'class=dm2')}`);
+  if (l.kbliOn && kb.length) h = h.replace(/(Kategori Tingkat III<\/th><td>[^<]*<\/td><\/tr><\/table>)/, `$1<p class=dm2 style="margin-top:8px;margin-bottom:2px">Klasifikasi Baku Lapangan Usaha Indonesia (KBLI) yang dipersyaratkan bagi Penyedia Katalog:</p>${ol(kb.map(esc), 'class="dm2" style="margin-top:0;margin-bottom:10pt"')}`);
   return h;
 };
 FB.dmk = function () {

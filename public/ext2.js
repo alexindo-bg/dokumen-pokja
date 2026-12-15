@@ -18,7 +18,7 @@ function cmdItems() {
   const go = (v) => () => { view = v; curPk = null; shell(); };
   const a = [
     ...NAV.map(([k, n, i]) => ({ i, t: 'Buka ' + n, h: 'halaman', f: go(k) })),
-    ...KEYS.map((k) => ({ i: TPL[k].i, t: 'Buat ' + TPL[k].n, h: 'surat baru', f: () => openLetter(newLetter(k, { pid: L?.pid ?? D.paket[D.paket.length - 1]?.id })) })),
+    ...keysFor(L?.pid ?? D.paket[D.paket.length - 1]?.id).map((k) => ({ i: TPL[k].i, t: 'Buat ' + TPL[k].n, h: 'surat baru', f: () => openLetter(newLetter(k, { pid: L?.pid ?? D.paket[D.paket.length - 1]?.id })) })),
     { i: MODE === 'gelap' ? '☀' : '☾', t: 'Ganti mode terang/gelap', h: 'tampilan', f: () => { setMode(MODE === 'gelap' ? 'terang' : 'gelap'); shell(); } },
     { i: '⇩', t: 'Unduh cadangan data (.json)', h: 'data', f: () => { tab = 'cad'; view = 'set'; shell(); $('#dl') && $('#dl').click(); } },
     ...D.paket.map((p) => ({ i: '▦', t: p.nama, h: 'riwayat paket', f: () => { curPk = p.id; view = 'pkt'; shell(); } })),

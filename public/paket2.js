@@ -97,7 +97,7 @@
     const saved = isSaved(L);
     return base + `<div class=pkb><h5>Surat dalam paket ini (${ls.length})</h5>${ls.length ? `<div class=chs>${ls.map(chip).join('')}</div>` : '<p class=muted style="margin:0">Belum ada surat tersimpan. Isian yang Anda ketik tersimpan otomatis ke paket ini.</p>'}
 <div class=bt><button class="btn p" data-pkagain=1 title="Salin isian surat ini menjadi surat baru di paket yang sama">＋ Buat ${esc(TPL[L.tpl].n)} lagi</button>
-<select data-pknew><option value="">＋ Buat surat lain di paket ini…</option>${KEYS.map((k) => `<option value=${k}>${esc(TPL[k].n)}${lastOf(p.id, k) ? ' (lanjutkan)' : ''}</option>`).join('')}</select></div>
+<select data-pknew><option value="">＋ Buat surat lain di paket ini…</option>${keysFor(p.id).map((k) => `<option value=${k}>${esc(TPL[k].n)}${lastOf(p.id, k) ? ' (lanjutkan)' : ''}</option>`).join('')}</select></div>
 ${saved ? `<div class=bt><select data-pkmove><option value="">Pindahkan surat ini ke paket lain…</option>${D.paket.filter((x) => x.id !== p.id).map((x) => `<option value="${x.id}">${esc(x.nama)}</option>`).join('')}</select></div>` : ''}
 <div class=auto>✓ Isian tersimpan otomatis. Membuka paket/jenis surat yang sama melanjutkan data terakhir.</div></div>`;
   };
@@ -360,9 +360,9 @@ ${hpsBox(p)}<p class=muted style="font-size:12px;margin:2px 0 8px">HPS produk, j
     }
     const p = D.paket.find((x) => x.id === GS.pid); if (!p) { GS = { step: 'pick' }; return gateView(); }
     const ls = inPkg(p.id).slice().sort((a, b) => (b.ts || 0) - (a.ts || 0));
-    m.innerHTML = `<div class=gate><div class=head><h1>Buat surat</h1></div><section class=sec><label style="margin-top:0">1 · Paket</label>${comboHtml(p.nama)}<p class=m>${ls.length} surat tersimpan · ${monLine(p)} · <a data-gwdet=1>Riwayat & detail paket</a></p></section>
+    m.innerHTML = `<div class=gate><div class=head><h1>Buat surat</h1></div><section class=sec><label style="margin-top:0">1 · Paket</label>${comboHtml(p.nama)}<p class=m>${ls.length} surat tersimpan · ${monLine(p)} · <a data-gwdet=1>Riwayat & detail paket</a></p>${pemChips(p)}</section>
 <h6>SURAT TERSIMPAN DI PAKET INI (${ls.length})</h6>${ls.length ? `<table class=ft><tr><th>SURAT</th><th>NOMOR</th><th>TANGGAL</th><th>OLEH</th><th></th></tr>${ls.map((s) => `<tr><td><i class=fi>${TPL[s.tpl].i}</i>${esc(TPL[s.tpl].n)}${['eval', 'batal', 'ubah', 'nego'].includes(s.tpl) && s.tayang ? ` <small class=muted>Tayang ${esc(s.tayang)}</small>` : ''}</td><td class=m>${esc(s.no || '—')}</td><td class=m>${s.tgl ? tgl(s.tgl) : '—'}</td><td class=m>${esc(s.by || '')}</td><td class=r><a data-gwo=${s.id}>Buka</a><a data-trash=${s.id} style="color:#b42318;margin-left:12px">Hapus</a></td></tr>`).join('')}</table>` : '<p class=muted>Belum ada surat di paket ini.</p>'}
-<h6>BUAT SURAT BARU DI PAKET INI</h6><div class=gwc>${KEYS.map((k) => { const has = lastOf(p.id, k); return `<div class=gwk><button class=gwb data-gwn=${k}>${TPL[k].i}<span>${esc(TPL[k].n)}</span>${has ? '<small>lanjutkan</small>' : ''}</button>${has ? `<a data-gwa=${k} title="Buat surat baru dengan isian disalin">＋ lagi</a>` : ''}</div>`; }).join('')}</div></div>`;
+<h6>BUAT SURAT BARU DI PAKET INI</h6><div class=gwc>${keysFor(p.id).map((k) => { const has = lastOf(p.id, k); return `<div class=gwk><button class=gwb data-gwn=${k}>${TPL[k].i}<span>${esc(TPL[k].n)}</span>${has ? '<small>lanjutkan</small>' : ''}</button>${has ? `<a data-gwa=${k} title="Buat surat baru dengan isian disalin">＋ lagi</a>` : ''}</div>`; }).join('')}</div></div>`;
   }
   document.addEventListener('click', (e) => {
     // pintu masuk "Buat surat": selalu pilih paket dulu
