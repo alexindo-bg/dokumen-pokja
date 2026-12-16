@@ -186,6 +186,7 @@ B. Teknis
       [['Nama Produk / Paket', p.nama], ['Jumlah', dnum(r.qty) || ''], ['Satuan', r.sat || '']].forEach((x) => rw.push([{ v: x[0], s: 11 }, { v: x[1], s: typeof x[1] === 'number' ? 5 : 4 }]));
       rw.push([{ v: 'HPS Produk (per satuan)', s: 11 }, { f: `IF(AND(ISNUMBER(B3),B3>0,ISNUMBER(B6)),B6/B3,"")`, s: 5 }]);
       rw.push([{ v: 'Total HPS Produk', s: 11 }, { v: hps || '', s: 5 }]);
+      (p.isian || []).forEach((x) => rw.push([{ v: x.k, s: 11 }, { v: x.v, s: 4 }]));
       sheets.push({ name: 'Isian Minikom', rows: rw, cols: [32, 46] });
     }
     if (o.spek !== false) sheets.push({ name: 'Spesifikasi', rows: String(c.spek).split('\n').map((t) => [{ v: t, s: /^(kualifikasi|[A-Z]\.)/.test(t) ? 1 : 10 }]), cols: [110] });

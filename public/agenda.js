@@ -4,7 +4,14 @@
 (() => {
   const HR = ['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min'];
   const A = () => (D.agenda ||= []);
-  const st = { y: +today().slice(0, 4), m: +today().slice(5, 7) - 1, sel: today(), done: false };
+  const ISD = [
+    ['Spesifikasi Pupuk Tidak Wajib', ''], ['Nomor Pendaftaran Pupuk Tidak Wajib', ''], ['Masa Berlaku Pupuk Tidak Wajib', ''],
+    ['Struktur Harga Tidak Wajib', 'Tersedia, Peserta Wajib Melampirkan Struktur Harga Format Terlampir'], ['Cara Penggunaan Tidak Wajib', ''],
+    ['Informasi Lainnya Tidak Wajib', 'Peserta Wajib Menyampaikan Dokumen Penawaran Sesuai dengan KAK, Penjelasan/Penegasan Klausul poin d (Persyaratan Penyedia).\n\nKriteria Stok: Stok yang dimaksud wajib berupa produk jadi (finished goods) bukan bahan baku atau barang setengah jadi yang ketersediaannya dibuktikan secara sah dan legal melalui Laporan Stock Opname atau Laporan Produksi (Production Report) resmi.\n\nMasa Berlaku LHP: Sama halnya dengan usia produksi barang, dokumen Laporan Hasil Pengujian (LHP) yang disampaikan wajib diterbitkan paling lama 1 (satu) tahun terhitung mundur dari tanggal penandatanganan kontrak.'],
+    ['Label Produk Ramah Lingkungan Hidup Tidak Wajib', '-'], ['Spesifikasi Tambahan Tidak Wajib', '-'], ['Isi Layanan Tambahan yang dibutuhkan pada spesifikasi tambahan jika diperlukan.', ''],
+  ];
+  const isi = (p) => (p.isian ||= ISD.map(([k, v]) => ({ id: uid(), k, v })));
+  const st = { tab: 'isian', pid: '', y: +today().slice(0, 4), m: +today().slice(5, 7) - 1, sel: today(), done: false };
   const ymd = (y, m, d) => `${y}-${String(m + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
 
   /* kegiatan otomatis dari data paket & surat: tanggal -> [{t, sub, jam, go}] */
@@ -24,6 +31,19 @@
   };
   const catatan = () => A().slice().sort((a, b) => (a.done - b.done) || (a.tgl || '9999').localeCompare(b.tgl || '9999') || (a.ts || 0) - (b.ts || 0));
 
+  const catHtml = (cs, aktif, selesai, row) => `<small class=muted>Catatan dibagikan ke seluruh anggota Pokja</small>
+      <div class=ag-add><input id=agtx placeholder="Tulis catatan…" maxlength=300><input id=agdt type=date value="${st.sel}" title="Tanggal (kosongkan bila tanpa tanggal)"><button type=button class="btn p" data-ag="add">Tambah</button></div>
+      <div class=ag-list>${aktif.map(row).join('') || '<p class=muted style="margin:6px 0">Belum ada catatan.</p>'}</div>
+      ${selesai.length ? `<p class=ag-sel><a data-ag="tg">${st.done ? '▾' : '▸'} Selesai (${selesai.length})</a>${st.done ? ` · <a data-ag="clr">Hapus yang selesai</a>` : ''}</p>${st.done ? `<div class=ag-list>${selesai.map(row).join('')}</div>` : ''}` : ''}`;
+  const isianHtml = () => {
+    if (!D.paket.length) return '<p class=muted>Belum ada paket.</p>';
+    if (!D.paket.some((x) => x.id === st.pid)) st.pid = D.paket[0].id;
+    const p = D.paket.find((x) => x.id === st.pid), xs = isi(p);
+    return `<small class=muted>Isian mini kompetisi per paket · semua kolom bisa diubah</small>
+      <select id=agps data-ag="pk:" style="margin:6px 0">${D.paket.map((x) => `<option value="${x.id}"${x.id === st.pid ? ' selected' : ''}>${esc(x.nama)}</option>`).join('')}</select>
+      <div class=isl>${xs.map((x) => `<div class=isr><div class=isk contenteditable=plaintext-only spellcheck=false data-ik="${x.id}">${esc(x.k)}</div><textarea data-iv="${x.id}" rows=2 placeholder="Isian…">${esc(x.v)}</textarea><button type=button class=ag-x data-ag="idel:${x.id}" title="Hapus baris">×</button></div>`).join('')}</div>
+      <p class=ag-sel><a data-ag="iadd">+ Tambah baris</a> · <a data-ag="icopy">Salin semua</a> · <a data-ag="ireset">Kembalikan standar</a><span id=agcp class=muted></span></p>`;
+  };
   const draw = () => {
     const el = document.getElementById('agd'); if (!el) return;
     const ev = acara(), cs = catatan(), hari0 = today(), first = new Date(st.y, st.m, 1), off = (first.getDay() + 6) % 7, n = new Date(st.y, st.m + 1, 0).getDate();
@@ -39,10 +59,8 @@
       <div class=ag-g>${HR.map((h, i) => `<span class="ag-h${i === 6 ? ' min' : ''}">${h}</span>`).join('')}${cells}</div>
       <div class=ag-day><b>${hari(st.sel)}, ${tgl(st.sel)}</b>${hariIni || cd ? hariIni + cd : '<p class=muted style="margin:4px 0 0">Tidak ada kegiatan atau catatan pada hari ini.</p>'}</div>
       <p class=ag-lg><i class=b></i> kegiatan dari surat/paket <i class=a></i> catatan</p></div>
-    <div class=agc><div class=agh><h3>Catatan</h3><small class=muted>dibagikan ke seluruh anggota Pokja</small></div>
-      <div class=ag-add><input id=agtx placeholder="Tulis catatan…" maxlength=300><input id=agdt type=date value="${st.sel}" title="Tanggal (kosongkan bila tanpa tanggal)"><button type=button class="btn p" data-ag="add">Tambah</button></div>
-      <div class=ag-list>${aktif.map(row).join('') || '<p class=muted style="margin:6px 0">Belum ada catatan.</p>'}</div>
-      ${selesai.length ? `<p class=ag-sel><a data-ag="tg">${st.done ? '▾' : '▸'} Selesai (${selesai.length})</a>${st.done ? ` · <a data-ag="clr">Hapus yang selesai</a>` : ''}</p>${st.done ? `<div class=ag-list>${selesai.map(row).join('')}</div>` : ''}` : ''}</div>`;
+    <div class=agc><div class=agh><div class=agtab><button type=button class="${st.tab === 'isian' ? 'on' : ''}" data-ag="tab:isian">Isian Minikom</button><button type=button class="${st.tab === 'cat' ? 'on' : ''}" data-ag="tab:cat">Catatan</button></div></div>
+      ${st.tab === 'isian' ? isianHtml() : catHtml(cs, aktif, selesai, row)}</div>`;
   };
 
   const tambah = () => {
@@ -57,6 +75,11 @@
     else if (k === 'sel') { st.sel = v; draw(); }
     else if (k === 'go') { const e2 = (acara()[st.sel] || [])[+v]; if (e2) e2.go(); }
     else if (k === 'add') tambah();
+    else if (k === 'tab') { st.tab = v; draw(); }
+    else if (k === 'idel') { const p = D.paket.find((x) => x.id === st.pid); p.isian = isi(p).filter((x) => x.id !== v); dirty(); draw(); }
+    else if (k === 'iadd') { const p = D.paket.find((x) => x.id === st.pid); isi(p).push({ id: uid(), k: 'Isian baru', v: '' }); dirty(); draw(); }
+    else if (k === 'ireset') { if (confirm('Kembalikan semua baris ke isian standar? Perubahan Anda pada paket ini akan hilang.')) { const p = D.paket.find((x) => x.id === st.pid); delete p.isian; isi(p); dirty(); draw(); } }
+    else if (k === 'icopy') { const p = D.paket.find((x) => x.id === st.pid); const t = isi(p).map((x) => x.k + '\n' + x.v).join('\n\n'); (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(() => { const c = document.getElementById('agcp'); if (c) c.textContent = ' · tersalin'; }, () => { const c = document.getElementById('agcp'); if (c) c.textContent = ' · gagal menyalin'; }); }
     else if (k === 'done') { const c = A().find((x) => x.id === v); if (c) { c.done = b.checked; dirty(); draw(); } }
     else if (k === 'del') { D.agenda = A().filter((x) => x.id !== v); dirty(); draw(); }
     else if (k === 'tg') { st.done = !st.done; draw(); }
@@ -67,7 +90,9 @@
     sg.insertAdjacentHTML('afterend', '<div id=agd class=agd></div>');
     const el = document.getElementById('agd'); draw();
     el.addEventListener('click', klik);
+    el.addEventListener('change', (e) => { if (e.target.id === 'agps') { st.pid = e.target.value; draw(); } });
+    el.addEventListener('input', (e) => { const t = e.target; if (t.dataset && t.dataset.iv) { const x = isi(D.paket.find((q) => q.id === st.pid)).find((q) => q.id === t.dataset.iv); if (x) { x.v = t.value; dirty(); } } });
     el.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.id === 'agtx') { e.preventDefault(); tambah(); } else if (e.key === 'Enter' && e.target.dataset && e.target.dataset.nid) { e.preventDefault(); e.target.blur(); } });
-    el.addEventListener('focusout', (e) => { const t = e.target; if (!t.dataset || !t.dataset.nid) return; const c = A().find((x) => x.id === t.dataset.nid), v = t.textContent.trim(); if (!c) return; if (!v) { D.agenda = A().filter((x) => x.id !== c.id); dirty(); draw(); } else if (v !== c.teks) { c.teks = v.slice(0, 300); dirty(); } });
+    el.addEventListener('focusout', (e) => { const t = e.target; if (t.dataset && t.dataset.ik) { const x = isi(D.paket.find((q) => q.id === st.pid)).find((q) => q.id === t.dataset.ik); if (x) { x.k = t.textContent.trim() || x.k; dirty(); } return; } if (!t.dataset || !t.dataset.nid) return; const c = A().find((x) => x.id === t.dataset.nid), v = t.textContent.trim(); if (!c) return; if (!v) { D.agenda = A().filter((x) => x.id !== c.id); dirty(); draw(); } else if (v !== c.teks) { c.teks = v.slice(0, 300); dirty(); } });
   });
 })();

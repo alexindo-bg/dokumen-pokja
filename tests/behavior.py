@@ -223,7 +223,7 @@ def main():
             {id:'lp1',pid:'p1',tpl:'lap',tgl:'2026-12-03',no:'4621',ts:6,angs:[],pes:[],win:'',mulai:'2026-12-04T10:00',selesai:'2026-12-08T10:00'});
           L=null; view='home'; shell(); }"""); pg.wait_for_timeout(700)
         q = lambda sel: pg.evaluate("(s)=>document.querySelectorAll(s).length", sel)
-        ck('beranda memuat kalender & catatan di bawah ringkasan', q('#agd .ag-g') == 1 and q('#agd .ag-add') == 1 and pg.evaluate("()=>document.querySelector('#main .sg').nextElementSibling.id")=='agd')
+        ck('beranda memuat kalender & catatan di bawah ringkasan', q('#agd .ag-g') == 1 and q('#agd .isr') >= 1 and q('#agd [data-ag="tab:cat"]') == 1 and pg.evaluate("()=>document.querySelector('#main .sg').nextElementSibling.id")=='agd')
         ck('kalender: bulan berjalan & hari ini ditandai', 'Desember 2026' in pg.evaluate("()=>document.querySelector('#agd .agn b').textContent") and pg.evaluate("()=>document.querySelector('#agd .ag-d.now').textContent.trim()[0]")=='4')
         ck('kalender: titik kegiatan pada tanggal surat/paket (8, 9, 20 Des)', all(pg.evaluate("(d)=>!!document.querySelector('[data-ag=\\\"sel:2026-12-'+d+'\\\"] .ag-dots i.b')", d) for d in ['08', '09', '20']))
         pg.click('[data-ag="sel:2026-12-09"]'); pg.wait_for_timeout(200)
@@ -235,7 +235,7 @@ def main():
         ck('klik kegiatan membuka suratnya', pg.evaluate("()=>view==='surat' && L && L.id==='lp1'"))
         pg.evaluate("()=>{L=null; view='home'; shell();}"); pg.wait_for_timeout(500)
         pg.click('[data-ag="sel:2026-12-10"]'); WSPUT.clear()
-        pg.fill('#agtx', 'Siapkan berkas klarifikasi'); pg.keyboard.press('Enter'); pg.wait_for_timeout(1500)
+        pg.click('[data-ag="tab:cat"]'); pg.fill('#agtx', 'Siapkan berkas klarifikasi'); pg.keyboard.press('Enter'); pg.wait_for_timeout(1500)
         ck('catatan: Enter menambah & tanggal terpilih terisi otomatis', pg.evaluate("()=>JSON.stringify((D.agenda||[]).map(x=>[x.teks,x.tgl,x.done]))") == '[["Siapkan berkas klarifikasi","2026-12-10",false]]')
         ck('catatan: tersimpan ke server (PUT ws)', any('Siapkan berkas klarifikasi' in (x or '') for x in WSPUT))
         ck('catatan: titik kuning muncul di kalender', q('[data-ag="sel:2026-12-10"] .ag-dots i.a') == 1)
