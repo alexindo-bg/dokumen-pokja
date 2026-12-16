@@ -172,7 +172,7 @@ function homeList() {
     const nm = g.p ? g.p.nama : 'Tanpa paket', hit = !q || nm.toLowerCase().includes(q), ls = g.ls.filter((s) => hit || (judul(s) + ' ' + s.no).toLowerCase().includes(q));
     return { g, nm, ls };
   }).filter((x) => x.ls.length || (!q && x.g.p));
-  const html = gs.map(({ g, nm, ls }) => `<details class=pkg${q && ls.length ? ' open' : ''}><summary><b>${esc(nm)}</b><span class=pkn>${ls.length} surat</span>${ls[0] ? `<span class=pkd>terakhir ${tgl(ls[0].tgl)}</span>` : ''}</summary>${ls.length ? `<table class=ft><tr><th>NAMA</th><th>TANGGAL</th><th>OLEH</th><th></th></tr>${ls.map(row).join('')}</table>` : '<p class=muted style="margin:6px 14px 10px">Belum ada surat pada paket ini.</p>'}</details>`).join('');
+  const html = gs.map(({ g, nm, ls }) => `<details class=pgk${q && ls.length ? ' open' : ''}><summary><b>${esc(nm)}</b><span class=pgn>${ls.length} surat</span>${ls[0] ? `<span class=pgd>terakhir ${tgl(ls[0].tgl)}</span>` : ''}</summary>${ls.length ? `<table class=ft><tr><th>NAMA</th><th>TANGGAL</th><th>OLEH</th><th></th></tr>${ls.map(row).join('')}</table>` : '<p class=muted style="margin:6px 14px 10px">Belum ada surat pada paket ini.</p>'}</details>`).join('');
   $('#rc').innerHTML = html || '<p class=muted style="margin:8px">Belum ada surat.</p>';
   $('#rc').onclick = (e) => { const o = e.target.dataset.o, c = e.target.dataset.c; if (o) openLetter(JSON.parse(JSON.stringify(D.surat.find((x) => x.id === o)))); if (c) { const x = D.surat.find((y) => y.id === c); openLetter(newLetter(x.tpl, x)); } };
 }

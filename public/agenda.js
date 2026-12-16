@@ -44,6 +44,7 @@
       <div class=isl>${xs.map((x) => `<div class=isr><div class=isk contenteditable=plaintext-only spellcheck=false data-ik="${x.id}">${esc(x.k)}</div><textarea data-iv="${x.id}" rows=2 placeholder="Isian…">${esc(x.v)}</textarea><button type=button class=ag-x data-ag="idel:${x.id}" title="Hapus baris">×</button></div>`).join('')}</div>
       <p class=ag-sel><a data-ag="iadd">+ Tambah baris</a> · <a data-ag="icopy">Salin semua</a> · <a data-ag="ireset">Kembalikan standar</a><span id=agcp class=muted></span></p>`;
   };
+  const fit = () => document.querySelectorAll('#agd .isr textarea').forEach((t) => { t.style.height = 'auto'; t.style.height = Math.max(84, t.scrollHeight + 2) + 'px'; });
   const draw = () => {
     const el = document.getElementById('agd'); if (!el) return;
     const ev = acara(), cs = catatan(), hari0 = today(), first = new Date(st.y, st.m, 1), off = (first.getDay() + 6) % 7, n = new Date(st.y, st.m + 1, 0).getDate();
@@ -61,6 +62,7 @@
       <p class=ag-lg><i class=b></i> kegiatan dari surat/paket <i class=a></i> catatan</p></div>
     <div class=agc><div class=agh><div class=agtab><button type=button class="${st.tab === 'isian' ? 'on' : ''}" data-ag="tab:isian">Isian Minikom</button><button type=button class="${st.tab === 'cat' ? 'on' : ''}" data-ag="tab:cat">Catatan</button></div></div>
       ${st.tab === 'isian' ? isianHtml() : catHtml(cs, aktif, selesai, row)}</div>`;
+    setTimeout(fit, 0);
   };
 
   const tambah = () => {
@@ -91,7 +93,7 @@
     const el = document.getElementById('agd'); draw();
     el.addEventListener('click', klik);
     el.addEventListener('change', (e) => { if (e.target.id === 'agps') { st.pid = e.target.value; draw(); } });
-    el.addEventListener('input', (e) => { const t = e.target; if (t.dataset && t.dataset.iv) { const x = isi(D.paket.find((q) => q.id === st.pid)).find((q) => q.id === t.dataset.iv); if (x) { x.v = t.value; dirty(); } } });
+    el.addEventListener('input', (e) => { const t = e.target; if (t.dataset && t.dataset.iv) { const x = isi(D.paket.find((q) => q.id === st.pid)).find((q) => q.id === t.dataset.iv); if (x) { x.v = t.value; dirty(); } t.style.height = 'auto'; t.style.height = t.scrollHeight + 2 + 'px'; } });
     el.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.id === 'agtx') { e.preventDefault(); tambah(); } else if (e.key === 'Enter' && e.target.dataset && e.target.dataset.nid) { e.preventDefault(); e.target.blur(); } });
     el.addEventListener('focusout', (e) => { const t = e.target; if (t.dataset && t.dataset.ik) { const x = isi(D.paket.find((q) => q.id === st.pid)).find((q) => q.id === t.dataset.ik); if (x) { x.k = t.textContent.trim() || x.k; dirty(); } return; } if (!t.dataset || !t.dataset.nid) return; const c = A().find((x) => x.id === t.dataset.nid), v = t.textContent.trim(); if (!c) return; if (!v) { D.agenda = A().filter((x) => x.id !== c.id); dirty(); draw(); } else if (v !== c.teks) { c.teks = v.slice(0, 300); dirty(); } });
   });
