@@ -69,6 +69,7 @@ function paginate(html, wMm, hMm, opt = {}) {
       place(c);
       if (!over()) continue;
       pg.removeChild(c); // tidak muat di sisa halaman
+      if (c.dataset && c.dataset.keep && !c.dataset.kept && pg.children.length) { c.dataset.kept = '1'; const k = push(); queue.splice(k, 0, c); continue; } // tabel 'utuh': pindah ke halaman baru; baru dipotong bila lebih tinggi dari satu halaman
       const kind = c.tagName === 'TABLE' && c.classList.contains('b') && c.style.breakInside !== 'avoid' ? 't' : c.tagName === 'OL' || c.tagName === 'UL' ? 'l' : '';
       const r = kind === 't' ? splitTable(c) : kind === 'l' ? splitList(c) : null;
       if (r && r.done) continue;

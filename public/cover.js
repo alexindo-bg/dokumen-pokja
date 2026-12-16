@@ -39,6 +39,7 @@
     return {
       i, hide: !!o.hide,
       lb: has(o, 'lb') ? String(o.lb).trim() : (a && a.label) || '',
+      jd: has(o, 'jd') ? String(o.jd).trim() : '',
       pagu: has(o, 'pagu') ? String(o.pagu).trim() : (!multi && i === 0 ? String(num(p.pagu) || '') : ''),
       hps: has(o, 'hps') ? String(o.hps).trim() : (!multi && i === 0 ? String(num(p.hps) || '') : ''),
       pel: has(o, 'pel') ? String(o.pel).trim() : (a ? a.nama : ''),
@@ -95,9 +96,9 @@
   R.cover = function (l, p) {
     const A = auto(l), bs = blocks(l, p), multi = bs.length > 1, sz = bs.length >= 5 ? ' xs' : bs.length >= 3 ? ' sm' : '';
     const rows = bs.map((b, n) => [
-      ...(multi ? [`<tr class=bh><td colspan=3>${n ? '<span class=sp></span>' : ''}<b>${b.lb ? `${n + 1}. ${esc(b.lb)}` : `Pelaksana ${n + 1}`}</b></td></tr>`] : []),
+      ...(multi ? [`<tr class=bh><td colspan=3>${n ? '<span class=sp></span>' : ''}<b>${b.jd ? esc(b.jd) : b.lb ? `${n + 1}. ${esc(b.lb)}` : `${esc(l.cvAwal || 'Pelaksana')} ${n + 1}`}</b></td></tr>`] : []),
       `<tr><td class=a>Nilai Pagu</td><td class=c>:</td><td>${uang(b.pagu)}</td></tr>`, `<tr><td class=a>Nilai HPS</td><td class=c>:</td><td>${uang(b.hps)}</td></tr>`,
-      ...(b.pel ? [`<tr><td class=a>Pelaksana</td><td class=c>:</td><td>${esc(b.pel)}</td></tr>`, `<tr><td class=a>Harga Penawaran</td><td class=c>:</td><td>${uang(b.harga)}</td></tr>`] : []),
+      ...(b.pel ? [`<tr><td class=a>Menjadi Pemenang</td><td class=c>:</td><td>${esc(b.pel)}</td></tr>`, `<tr><td class=a>Harga Penawaran</td><td class=c>:</td><td>${uang(b.harga)}</td></tr>`] : []),
     ].join('')).join('');
     const items = tampil(l, p).map(([, , t, s]) => `<li>${t}${s.length ? `<ol class=dis>${s.map((x) => `<li>${x}</li>`).join('')}</ol>` : ''}</li>`).join('');
     return `<div class=cv1><div class=cvtop>${S().logo ? `<div class=cvlogo><img src="${S().logo}"></div>` : ''}<p class=cvt>${nl(val(l, 'cvJudul1', A.judul1))}<br>${nl(val(l, 'cvJudul2', A.judul2))}</p></div>
@@ -115,17 +116,19 @@
     const card = (s) => {
       const e = efektif(L, p, s), i = s.i, k = (f) => `cvBlok.${i}.${f}`, n = sl.length, tot = !e.multi && i === 0;
       L.cvBlok[i] ||= {};
-      if (e.hide) return `<div class="cvb off"><b>Pelaksana ${i + 1}</b> <span class=muted>disembunyikan</span> <a data-cvshow="${i}">Tampilkan</a></div>`;
-      return `<div class=cvb><div class=cvbh><b>Pelaksana ${i + 1}${s.a ? ` <small class=okc>dari BA Hasil Evaluasi</small>` : ''}</b>${n > 1 || i > 0 ? `<button type=button class=ib data-cvdel="${i}" title="Hapus blok ini">Hapus</button>` : ''}</div>
+      if (e.hide) return `<div class="cvb off"><b>${esc(L.cvAwal || 'Pelaksana')} ${i + 1}</b> <span class=muted>disembunyikan</span> <a data-cvshow="${i}">Tampilkan</a></div>`;
+      return `<div class=cvb><div class=cvbh><b>${esc(L.cvAwal || 'Pelaksana')} ${i + 1}${s.a ? ` <small class=okc>dari BA Hasil Evaluasi</small>` : ''}</b>${n > 1 || i > 0 ? `<button type=button class=ib data-cvdel="${i}" title="Hapus blok ini">Hapus</button>` : ''}</div>
+        ${fxa(k('jd'), 'Judul blok (isi sendiri, mis. Lot 1 / Produk 1)', '', { none: `Otomatis: “${esc(L.cvAwal || 'Pelaksana')} ${i + 1}”` })}
         ${fxa(k('lb'), 'Keterangan (opsional, mis. kabupaten / item)', (s.a && s.a.label) || '', { none: n > 1 ? 'Tanpa keterangan' : 'Tidak perlu bila hanya satu pelaksana' })}
         <div class=g2>${fxa(k('pagu'), 'Nilai Pagu', tot ? rp(num(p.pagu)) : '', { seed: tot ? String(num(p.pagu) || '') : '', none: 'Belum diisi — pilih “Isi sendiri”' + (e.multi ? ` (total paket ${rp(num(p.pagu))})` : ''), ph: 'angka, mis. 16326702000' })}${fxa(k('hps'), 'Nilai HPS', tot ? rp(num(p.hps)) : '', { seed: tot ? String(num(p.hps) || '') : '', none: 'Belum diisi — pilih “Isi sendiri”' + (e.multi ? ` (total paket ${rp(num(p.hps))})` : ''), ph: 'angka, mis. 16323593759' })}</div>
-        ${fxa(k('pel'), 'Pelaksana (pemenang)', s.a ? s.a.nama : '', { none: 'Belum ada pemenang — pilih “Isi sendiri” bila perlu' })}
+        ${fxa(k('pel'), 'Menjadi Pemenang', s.a ? s.a.nama : '', { none: 'Belum ada pemenang — pilih “Isi sendiri” bila perlu' })}
         ${fxa(k('harga'), 'Harga penawaran', s.a ? rp(s.a.nilai) : '', { seed: s.a ? String(s.a.nilai) : '', none: 'Belum diisi', ph: 'angka, mis. 13602951625' })}
         <div class=fld><label>Dokumen Penawaran Penyedia — hanya milik pelaksana ini (satu per baris; huruf a, b, c otomatis)</label><textarea data-p="${k('tawar')}" rows=3 placeholder="mis. Akta Pendirian, NIB, dan Surat Penunjukan Distributor&#10;Dokumen Penawaran untuk Kabupaten …">${esc((L.cvBlok[i] || {}).tawar ?? '')}</textarea></div></div>`;
     };
     const info = aw.length ? `<div class=srcv>${aw.map((a) => `${esc(a.nama)} — ${rp(a.nilai)}${a.label ? ' (' + esc(a.label) + ')' : ''}`).join('<br>')}</div>` : '<div class=srcv>Belum ada pemenang di Laporan/BA Hasil Evaluasi — baris Pelaksana dan Harga Penawaran tidak tampil kecuali Anda mengisinya.</div>';
     return sec(2, 'Cover', `${fxa('cvJudul1', 'Judul dokumen', A.judul1, { area: 1 })}${fxa('cvJudul2', 'Nama paket pada cover', A.judul2, { area: 1 })}
       <div class="fld src"><label>Pemenang terdeteksi (satu blok per pemenang; hanya pemenang yang tampil di cover &amp; daftar isi)</label>${info}</div>
+      ${fx('cvAwal', 'Judul tiap blok (mis. “Lot 1”, “Produk 1”)', { opts: ['Pelaksana', 'Lot', 'Produk', 'Item', 'Paket'], val: 'Pelaksana' })}
       ${sl.map(card).join('')}<p><button type=button class="btn s" data-cvadd>+ Tambah pelaksana</button> <span class=muted style="font-size:12px">untuk pemenang lain dengan Pagu, HPS, dan Harga Penawaran sendiri${sl.filter((x) => !x.o.hide).length > 1 ? `. Pada banyak pelaksana, isi Pagu &amp; HPS tiap pelaksana (total paket ${rp(num(p.pagu))} · ${rp(num(p.hps))})` : ''}</span></p>
       ${fxa('cvSatker', 'Satuan kerja', A.satker, { area: 1 })}${fxa('cvUnit', 'Blok bawah cover (unit, kementerian, tahun)', A.unit, { area: 1 })}`)
     + sec(3, 'Daftar isi', `<div class=fld><label>Urutan &amp; dokumen yang dimuat <span class=muted>(centang untuk menampilkan, ↑ ↓ untuk mengubah urutan)</span></label><div class=cvl>${all.map(row).join('')}</div></div>

@@ -225,7 +225,7 @@ function rvLines(l, id) {
   return [st, ...notes, ...fs.map((x) => x.uraian.trim())];
 }
 function rvRecs(l, g) {
-  const ov = (l.rvRek || {})[g.id]; if (ov !== undefined) return String(ov).split('\n').filter((s) => s.trim());
+  const ov = (l.rvRek || {})[g.id]; if (ov !== undefined) return (Array.isArray(ov) ? ov : String(ov).split('\n')).map((s) => String(s)).filter((s) => s.trim());
   const ids = rvVis(l, g).map((i) => g.id + '.' + i.no), sv = { tinggi: 0, sedang: 1, rendah: 2 };
   const fs = (l.rvTemuan || []).filter((x) => x.on !== false && (x.koreksi || '').trim() && ids.includes(rvMap(x))).sort((a, b) => (sv[a.sev] ?? 3) - (sv[b.sev] ?? 3));
   return [...new Set(fs.map((x) => `Pada ${RVS[x.doc] || x.doc}: ${lc1(x.koreksi.trim())}`))];
@@ -243,7 +243,8 @@ R.bareviu = function (l, p) {
     const items = rvVis(l, g), xs = (l.rvXtra && l.rvXtra[g.id]) || []; let n = 0;
     const rows = items.map((it) => `<tr><td style="text-align:center">${++n}.</td><td>${cellH(rvUraian(l, g.id + '.' + it.no))}</td><td>${cellH(rvLines(l, g.id + '.' + it.no).join('\n'))}</td></tr>`).join('') + xs.map((x) => `<tr><td style="text-align:center">${++n}.</td><td>${cellH(x.uraian || '')}</td><td>${cellH(x.catatan || '')}</td></tr>`).join('');
     const rec = rvRecs(l, g); gn++;
-    return `<p style="margin:12px 0 4px;text-align:left"><b>${gn}. ${esc(g.judul)}</b></p><table class=b style="margin:2px 0;font-size:10pt;width:100%"><tr><th style="width:7%">No.</th><th style="width:44%">Uraian</th><th>Catatan/Pembahasan</th></tr>${rows}</table><p style="margin:6px 0 2px;text-align:left">Rekomendasi/hasil catatan reviu:</p>${rec.length ? ol(rec.map(esc)) : '<p style="margin:0">-</p>'}`;
+    const recH = rec.length ? rec.map((t, i) => `<div style="padding-left:20px;text-indent:-20px;margin:2px 0;text-align:left;font-weight:400">${i + 1}.&nbsp; ${esc(t)}</div>`).join('') : '<div style="font-weight:400">-</div>';
+    return `<p style="margin:12px 0 4px;text-align:left;break-after:avoid"><b>${gn}. ${esc(g.judul)}</b></p><table class=b data-keep=1 style="margin:2px 0;font-size:10pt;width:100%"><tr><th style="width:7%">No.</th><th style="width:44%">Uraian</th><th>Catatan/Pembahasan</th></tr>${rows}<tr><td colspan=3 style="text-align:left;font-weight:400"><div style="margin-bottom:2px">Rekomendasi/hasil catatan reviu:</div>${recH}</td></tr></table>`;
   }).join('');
   const cl = l.rvClose !== undefined ? lines(l.rvClose) : rvCloseDef(l), ang = angOf(l);
   const trs = [...rvTtd(l.rvTtdA).map((x) => ({ ...x, sig: 'TTD.' })), ...ang.map((a, i) => ({ nama: a.p.nama, nip: a.nip ? a.p.nip : '', jabatan: 'Anggota Pokja Pemilihan ' + (i + 1), sig: sigCell(a) || 'TTD.' })), ...rvTtd(l.rvTtdB).map((x) => ({ ...x, sig: 'TTD.' }))];
@@ -272,6 +273,8 @@ rvRun = function () {
 
 /* ---------- formulir ---------- */
 const RVOPT = ['kontrak', 'anggaran', 'rup', 'pasar'];
+const recArr = (g) => { const ov = (L.rvRek || {})[g.id]; return Array.isArray(ov) ? ov : rvRecs(L, g).slice(); };
+const recEd = (g) => recArr(g).map((t, i) => `<div class=r1 style="align-items:flex-start;margin:3px 0"><span class=n>${i + 1}</span><textarea data-rvrp="${g.id}.${i}" rows=2 style="flex:1">${esc(t)}</textarea><button class=ib data-rv="rdel:${g.id}.${i}" title="Hapus poin">×</button></div>`).join('') || '<p class=muted style="margin:2px 0">Belum ada poin.</p>';
 FB.bareviu = function () {
   const ts = (L.rvTemuan ||= []), n = rvOn(L), p = paketOf(L) || {};
   const docs = RV.map(([k, nm]) => `<div class=card2><div class=r1><b style="flex:1">${esc(nm)}</b><a data-rv="drive:${k}">dari Drive</a> · <a data-rv="paste:${k}">tempel teks</a></div><input type=file accept=".docx,.xlsx,.pdf,.txt" data-rvf=${k}><div class=muted id="rvs-${k}" style="margin-top:4px">${rvStat(k)}</div>${RVOPT.includes(k) ? `<label class=cbx style="margin:4px 0 0"><input type=checkbox data-rvno=${k} ${L.rvTidak && L.rvTidak[k] ? 'checked' : ''}> Tidak dilampirkan (catat sebagai temuan)</label>` : ''}<textarea id="rvta-${k}" data-rvt=${k} style="display:none;margin-top:6px" placeholder="Tempel isi ${esc(RVS[k])} di sini…"></textarea></div>`).join('');
@@ -283,7 +286,7 @@ FB.bareviu = function () {
     ${g.items.map((it) => { const id = g.id + '.' + it.no, hi = rvIHidden(L, id), ovU = L.rvUr && L.rvUr[id] !== undefined, ov = (L.rvCat || {})[id] !== undefined; return `<div class=card2 style="${hi ? 'opacity:.55' : ''}"><label class=cbx><input type=checkbox data-rvi="${id}" ${hi ? '' : 'checked'}> <b>Butir ${it.no}</b> ${hi ? '<span class=muted>(disembunyikan)</span>' : ''}</label><label>Uraian ${ovU ? `<a data-rv="ur:${id}">(kembalikan)</a>` : ''}</label><textarea data-rvu="${id}" rows=3>${esc(rvUraian(L, id))}</textarea><label>Catatan/Pembahasan ${ov ? `<a data-rv="rc:${id}">(kembalikan otomatis)</a>` : ''}</label><textarea data-rvc="${id}" rows=4>${esc(rvLines(L, id).join('\n'))}</textarea></div>`; }).join('')}
     ${xs.map((x, i) => `<div class=card2><div class=r1><b style="flex:1">Butir tambahan ${i + 1}</b><button class=ib data-rv="delx:${g.id}.${i}">×</button></div><label>Uraian</label><textarea data-rvx="${g.id}.${i}.uraian" rows=3>${esc(x.uraian || '')}</textarea><label>Catatan/Pembahasan</label><textarea data-rvx="${g.id}.${i}.catatan" rows=4>${esc(x.catatan || '')}</textarea></div>`).join('')}
     <p><a data-rv="addx:${g.id}">+ Tambah butir uraian</a></p>
-    <label>Rekomendasi/hasil catatan reviu ${(L.rvRek || {})[g.id] !== undefined ? `<a data-rv="rr:${g.id}">(kembalikan otomatis)</a>` : ''} <span class=muted>(satu rekomendasi per baris)</span></label><textarea data-rvr="${g.id}" rows=4>${esc(rvRecs(L, g).join('\n'))}</textarea></details>`; }).join('');
+    <label>Rekomendasi/hasil catatan reviu ${(L.rvRek || {})[g.id] !== undefined ? `<a data-rv="rr:${g.id}">(kembalikan otomatis)</a>` : ''}</label>${recEd(g)}<p><a data-rv="radd:${g.id}">+ Tambah poin rekomendasi</a></p></details>`; }).join('');
   return sec(2, 'Dokumen yang dipindai (9 jenis)', `<div class=nfo>Unggah berkas <b>.docx / .xlsx / .pdf / .txt</b> atau tempel teks. Dibaca di browser; isi dokumen tidak disimpan ke server — hanya temuan, catatan, dan rekomendasi. Dokumen yang tidak ada boleh dikosongkan.</div>${docs}<p><button class="btn p" data-rv="scan:0">Pindai kesesuaian</button> <button class=btn data-rv="auto:0" title="Cari dokumen di folder Drive paket ini lalu langsung dipindai">☁ Ambil dari Drive & pindai</button> <span class=muted id=rvmsg>${L.rvScanAt ? `Terakhir dipindai ${new Date(L.rvScanAt).toLocaleString('id-ID')} · ${n.length} temuan aktif` : ''}</span></p>`)
     + rvExtCard()
     + sec(3, `Temuan & koreksi (${n.length} aktif dari ${ts.length})`, (L.rvTeratasi && L.rvTeratasi.length ? `<div class=nfo style="background:#e3f6ea">✓ ${L.rvTeratasi.length} temuan dari pemindaian sebelumnya sudah teratasi (reviu ke-${L.rvRonde || 1}).</div>` : '') + (list || '<p class=muted>Belum ada temuan. Pindai dokumen, atau tambahkan temuan manual.</p>') + '<p><a data-rv="add:0">+ Tambah temuan manual</a>' + (ts.length ? ' · <a data-rv="copy:0">Salin ringkasan (WhatsApp)</a> · <a data-rv="csv:0">Unduh .csv</a>' : '') + '</p>')
@@ -294,13 +297,15 @@ FB.bareviu = function () {
 };
 onWire((f) => {
   f.addEventListener('input', (e) => { const x = e.target, d = x.dataset;
-    if (d.rvc) { (L.rvCat ||= {})[d.rvc] = x.value; prev(); } else if (d.rvr) { (L.rvRek ||= {})[d.rvr] = x.value; prev(); } else if (d.rvu) { (L.rvUr ||= {})[d.rvu] = x.value; prev(); }
+    if (d.rvc) { (L.rvCat ||= {})[d.rvc] = x.value; prev(); } else if (d.rvrp) { const [g, i] = d.rvrp.split('.'), gg = RVG.find((q) => q.id === g), a = recArr(gg); a[+i] = x.value; (L.rvRek ||= {})[g] = a; prev(); } else if (d.rvu) { (L.rvUr ||= {})[d.rvu] = x.value; prev(); }
     else if (d.rvx) { const [g, i, k] = d.rvx.split('.'); L.rvXtra[g][+i][k] = x.value; prev(); } });
   f.addEventListener('change', (e) => { const x = e.target, d = x.dataset;
     if (d.rvno) (L.rvTidak ||= {})[d.rvno] = x.checked;
     else if (d.rvg) { (L.rvHide ||= {})[d.rvg] = !x.checked; rerender(); } else if (d.rvi) { (L.rvHideItem ||= {})[d.rvi] = !x.checked; rerender(); } });
   f.addEventListener('click', (e) => { const b = e.target.closest('[data-rv]'); if (!b) return; const [c, i] = b.dataset.rv.split(':');
     if (c === 'rc') { delete (L.rvCat || {})[i]; rerender(); } else if (c === 'rr') { delete (L.rvRek || {})[i]; rerender(); } else if (c === 'ur') { delete (L.rvUr || {})[i]; rerender(); }
+    else if (c === 'radd') { const gg = RVG.find((q) => q.id === i), a = recArr(gg); a.push(''); (L.rvRek ||= {})[i] = a; rerender(); }
+    else if (c === 'rdel') { const [g, k] = i.split('.'), gg = RVG.find((q) => q.id === g), a = recArr(gg); a.splice(+k, 1); (L.rvRek ||= {})[g] = a; rerender(); }
     else if (c === 'addx') { ((L.rvXtra ||= {})[i] ||= []).push({ uraian: '', catatan: '' }); rerender(); }
     else if (c === 'delx') { const [g, k] = i.split('.'); L.rvXtra[g].splice(+k, 1); rerender(); }
     else if (c === 'reset') { if (confirm('Hapus semua perubahan manual pada uraian, catatan, dan rekomendasi?')) { L.rvCat = {}; L.rvRek = {}; L.rvUr = {}; rerender(); } } });
