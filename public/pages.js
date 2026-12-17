@@ -34,14 +34,36 @@ function paginate(html, wMm, hMm, opt = {}) {
     const place = (e) => { pg.appendChild(e); if (!first && pg.children.length === 1) e.style.marginTop = '0'; };
 
     /* tabel: isi sisa halaman dengan sebagian baris. null = tak bisa dipotong; {fail} = satu baris pun tak muat; {done} = semua muat; {rest} = sisa untuk halaman berikut */
+    /* satu baris terlalu tinggi: isi tiap sel dibagi per blok (div/p) — bagian pertama mengisi sisa halaman, sisanya jadi baris lanjutan. null = tak bisa dibagi. */
+    const splitRow = (r, tb) => {
+      if ([...r.cells].some((c) => c.rowSpan > 1)) return null;
+      const r1 = r.cloneNode(false), r2 = r.cloneNode(false); let any = false, left = false, bad = false;
+      tb.appendChild(r1);
+      for (const td of r.cells) {
+        const c1 = td.cloneNode(false), c2 = td.cloneNode(false); r1.appendChild(c1); r2.appendChild(c2);
+        const nodes = [...td.childNodes]; let i = 0;
+        for (; i < nodes.length; i++) { c1.appendChild(nodes[i]); if (over()) { c1.removeChild(nodes[i]); break; } }
+        if (i > 0) any = true;
+        if (nodes.some((x) => x.nodeType === 1) && !c1.children.length) bad = true;
+        for (; i < nodes.length; i++) c2.appendChild(nodes[i]);
+        if (c2.childNodes.length) left = true;
+      }
+      if (!any || !left || bad) { [...r1.cells].forEach((c1, k) => { [...c1.childNodes].forEach((x) => r.cells[k].appendChild(x)); [...r2.cells[k].childNodes].forEach((x) => r.cells[k].appendChild(x)); }); tb.removeChild(r1); return null; }
+      return r2;
+    };
     const splitTable = (t) => {
       const rows = [...t.rows]; if (rows.length < 2) return null;
       let h = 0; while (h < rows.length - 1 && [...rows[h].cells].every((c) => c.tagName === 'TH')) h++;
       const hdr = rows.slice(0, h).map((r) => r.cloneNode(true)), body = rows.slice(h);
       const part = t.cloneNode(false), tb = document.createElement('tbody'); part.appendChild(tb); place(part);
       rows.slice(0, h).forEach((r) => tb.appendChild(r));
-      let n = 0;
-      for (const r of body) { tb.appendChild(r); if (over()) { tb.removeChild(r); break; } n++; }
+      let n = 0, tail = null;
+      for (const r of body) {
+        tb.appendChild(r);
+        if (over()) { tb.removeChild(r); if (t.classList.contains('rsplit')) tail = splitRow(r, tb); break; }
+        n++;
+      }
+      if (tail) { n++; const rest = t.cloneNode(false), rb = document.createElement('tbody'); rest.appendChild(rb); hdr.forEach((r) => rb.appendChild(r)); rb.appendChild(tail); body.slice(n).forEach((r) => rb.appendChild(r)); return { rest }; }
       if (n === 0) { pg.removeChild(part); const tt = t.tBodies[0]; rows.forEach((r) => tt.appendChild(r)); return { fail: true }; }
       if (n === body.length) return { done: true };
       const rest = t.cloneNode(false), rb = document.createElement('tbody'); rest.appendChild(rb);
