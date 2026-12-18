@@ -6,7 +6,7 @@
   const SET = {
     'Mini Kompetisi': ['reviu', 'bareviu', 'dmk', 'ubah', 'eval', 'batal', 'bukti', 'bakla', 'lap', 'cover'],
     Negosiasi: ['reviu', 'bareviu', 'nego', 'bukti', 'bakla', 'lap', 'cover'],
-    Tender: ['reviu', 'bareviu', 'bukti', 'tender'],
+    Tender: ['reviu', 'bareviu', 'aanw', 'evtdr', 'bukti', 'bakla', 'lap', 'tpem'],
   };
 
   /* ---- dokumen Tender: kerangka kosong, diisi manual ---- */
@@ -25,7 +25,8 @@
   const pemOf = (p) => (p && PEM.includes(p.pem) ? p.pem : DEF);
   const keysFor = (pid, cur) => {
     const p = D.paket.find((x) => x.id === pid), ok = SET[pemOf(p)];
-    return KEYS.filter((k) => ok.includes(k) || k === cur);
+    const ks = KEYS.filter((k) => ok.includes(k) || k === cur);
+    return pemOf(p) === 'Tender' ? ks.sort((a, b) => (ok.indexOf(a) < 0 ? 99 : ok.indexOf(a)) - (ok.indexOf(b) < 0 ? 99 : ok.indexOf(b))) : ks;
   };
   const fixPaket = () => { (D.paket || []).forEach((p) => { if (!PEM.includes(p.pem)) p.pem = DEF; if (p.metode === 'Total') p.metode = 'Non-Itemized'; }); };
   const pemChips = (p) => { const cur = pemOf(p); return `<div class=pemb><span class=muted>Dokumen untuk:</span>${PEM.map((x) => `<span class="ch ${x === cur ? 'on' : ''}" data-pem="${x}" data-pemp="${esc(p.id)}">${x === cur ? '✓ ' : ''}${x}</span>`).join('')}</div>`; };
@@ -55,7 +56,13 @@
   pktInfo = function (pid) { const I = _pi.apply(this, arguments); I.pid = pid; return I; };
   pktNext = function (I) {
     const p = D.paket.find((x) => x.id === I.pid), pm = pemOf(p);
-    if (pm === 'Tender' && !I.lap) return { t: 'Dokumen Tender masih kosong. Undangan dan reviu dokumen persiapan tersedia seperti biasa.', b: 'Buat undangan reviu', tpl: 'reviu', b2: ['Dokumen tender (kosong)', 'tender', {}] };
+    if (pm === 'Tender') {
+      const has = (t) => D.surat.some((x) => x.pid === I.pid && x.tpl === t);
+      if (!has('aanw')) return { t: 'Paket Tender — undang pemberian penjelasan (aanwijzing), lalu isi BA Evaluasi Dokumen Penawaran.', b: 'Buat undangan aanwijzing', tpl: 'aanw', b2: ['BA evaluasi dokumen penawaran', 'evtdr', {}] };
+      if (!has('evtdr')) return { t: 'Isi BA Evaluasi Dokumen Penawaran (peserta, penawaran, hasil evaluasi).', b: 'Buat BA evaluasi penawaran', tpl: 'evtdr' };
+      if (!I.lap) return { t: 'Evaluasi selesai — buat undangan pembuktian/klarifikasi bila perlu, lalu Laporan Hasil Pemilihan.', b: 'Buat laporan hasil pemilihan', tpl: 'lap', b2: ['Undangan pembuktian & klarifikasi', 'bukti', {}] };
+      if (!has('tpem')) return { t: 'Laporan hasil dibuat — tetapkan pemenang.', b: 'Buat BA penetapan pemenang', tpl: 'tpem' };
+    }
     if (pm === 'Negosiasi' && !D.surat.some((x) => x.pid === I.pid && x.tpl === 'nego')) return { t: 'Paket Negosiasi — buat BA kesepakatan negosiasi harga.', b: 'Buat BA Negosiasi', tpl: 'nego' };
     return _pn.apply(this, arguments);
   };

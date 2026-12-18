@@ -110,5 +110,34 @@
   "sheets": 1,
   "pdf": 1,
   "miss": []
+ },
+ "aanw": {
+  "form": "faf8b0168db5",
+  "doc": "2591f1edf9a0",
+  "sheets": 1,
+  "pdf": 1,
+  "miss": [
+   "Nomor urut,[data-k=no]",
+   "Tanggal pemberian penjelasan,[data-k=tglKeg]"
+  ]
+ },
+ "evtdr": {
+  "form": "8a7772d2ce09",
+  "doc": "ebcf2f786380",
+  "sheets": 4,
+  "pdf": 4,
+  "miss": [
+   "Nomor urut,[data-k=no]",
+   "Nama peserta tender,[data-p=\"tdPes.0.nama\"]"
+  ]
+ },
+ "tpem": {
+  "form": "f4dee854e06d",
+  "doc": "b086684d4e09",
+  "sheets": 1,
+  "pdf": 1,
+  "miss": [
+   "Nomor urut,[data-k=no]"
+  ]
  }
 }
