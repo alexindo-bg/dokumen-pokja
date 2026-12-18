@@ -22,6 +22,16 @@
   };
 
   /* ---- pilihan per paket ---- */
+  /* pilih jenis pemilihan saat membuat paket baru */
+  window.askPem = (done) => {
+    const ov = document.createElement('div'); ov.className = 'pmovl';
+    const DS = { 'Tender': 'Tender elektronik: undangan aanwijzing, BA evaluasi dokumen penawaran, penetapan pemenang.', 'Mini Kompetisi': 'Mini kompetisi katalog elektronik: dokumen kompetisi, BA hasil evaluasi, laporan hasil.', 'Negosiasi': 'Negosiasi katalog elektronik: BA negosiasi, pembuktian & klarifikasi, laporan hasil.' };
+    ov.innerHTML = `<div class=pmdlg role=dialog aria-label="Jenis pemilihan"><h3>Paket baru — pilih jenis pemilihan</h3>${PEM.map((k) => `<button type=button data-pp="${k}"><b>${k}</b><span>${DS[k] || ''}</span></button>`).join('')}<a class=pmbtl>Batal</a></div>`;
+    const close = () => { ov.remove(); document.removeEventListener('keydown', esc2); };
+    const esc2 = (e) => { if (e.key === 'Escape') close(); };
+    ov.addEventListener('click', (e) => { const b = e.target.closest('[data-pp]'); if (b) { close(); done(b.dataset.pp); } else if (e.target === ov || e.target.classList.contains('pmbtl')) close(); });
+    document.addEventListener('keydown', esc2); document.body.appendChild(ov);
+  };
   const pemOf = (p) => (p && PEM.includes(p.pem) ? p.pem : DEF);
   const keysFor = (pid, cur) => {
     const p = D.paket.find((x) => x.id === pid), ok = SET[pemOf(p)];

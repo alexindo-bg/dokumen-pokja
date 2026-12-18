@@ -186,7 +186,7 @@ onWire((f) => {
     const x = e.target.closest('[data-pk2],[data-ng],[data-pkrm],[data-catpick]'); if (!x) return; const d = x.dataset;
     if (d.pk2 === 'toggle') { UI.pke = !UI.pke; rerender(); }
     else if (d.pk2 === 'riwayat') { curPk = L.pid; view = 'pkt'; shell(); }
-    else if (d.pk2 === 'baru') { const n = { id: uid(), nama: 'Paket baru', instansi: S().instansi, pejabatST: S().pejabat, metode: 'Itemized', jenis: 'Barang', sumber: 'APBN', tahun: String(new Date().getFullYear()) }; D.paket.push(n); L.pid = n.id; UI.pke = true; dirty(); rerender(); }
+    else if (d.pk2 === 'baru') askPem((pem) => { const n = { id: uid(), nama: 'Paket baru', instansi: S().instansi, pejabatST: S().pejabat, metode: 'Itemized', jenis: 'Barang', sumber: 'APBN', tahun: String(new Date().getFullYear()), pem }; D.paket.push(n); L.pid = n.id; UI.pke = true; dirty(); rerender(); });
     else if (d.ng) { const [c, i] = d.ng.split(':'); if (c === 'oadd' || c === 'orm') { ongList(); if (c === 'oadd') L.ongs.push(defO()); else L.ongs.splice(+i, 1); delete L.ongT; delete L.ongN; delete L.berat; rerender(); return; } const a = (L.prods2 ||= []); if (c === 'add') a.push(defN()); else if (c === 'rm' && a.length > 1) a.splice(+i, 1); rerender(); }
     else if (d.pkrm) { L.pkts = (L.pkts || []).filter((q) => q !== d.pkrm); rerender(); }
     else if (d.catpick) { const [a, b, c] = d.catpick.split('|'); Object.assign(L, { kat1: a, kat2: b, kat3: c, katMode: 'Katalog INAPROC (Kementan)' }); rerender(); }
@@ -265,7 +265,7 @@ function pktList() {
   $('#main').innerHTML = `<div class=head><h1>Paket & Riwayat</h1><input id=pq placeholder="Cari paket…" value="${esc(pktList.q || '')}" style="max-width:260px;margin-left:auto"><button class="btn p" id=pnb>+ Paket baru</button></div>
   <div class=pkg>${rows.map((p) => { const I = pktInfo(p.id); return `<div class=pkd data-pk=${p.id}><span class="stp ${p.progress ? ({ r: 'r', g: 'g', a: 'a', '': 'n' })[stCls(p.progress)] : cls[I.status]}" style="transform:none;font-size:11px;padding:1px 8px;border-width:2px">${(p.progress || I.status).toUpperCase()}</span><b>${esc(p.nama || '(tanpa nama)')}</b><span class=m>${esc(p.satker || '')}</span><div class=m style="margin-top:8px">HPS ${rp(num(p.hps))} · ${I.ls.length} surat · ${I.tn.length} tayang</div><div style="margin-top:8px">${pgSel(p, I)}</div></div>`; }).join('') || '<p class=muted>Belum ada paket.</p>'}</div>`;
   $('#pq').oninput = (e) => { pktList.q = e.target.value; const c = e.target.selectionStart; pktList(); $('#pq').focus(); $('#pq').setSelectionRange(c, c); };
-  $('#pnb').onclick = () => { const n = { id: uid(), nama: 'Paket baru', instansi: S().instansi, pejabatST: S().pejabat, metode: 'Itemized', jenis: 'Barang', sumber: 'APBN', tahun: String(new Date().getFullYear()) }; D.paket.push(n); pe = n.id; tab = 'paket'; view = 'set'; dirty(); shell(); };
+  $('#pnb').onclick = () => askPem((pem) => { const n = { id: uid(), nama: 'Paket baru', instansi: S().instansi, pejabatST: S().pejabat, metode: 'Itemized', jenis: 'Barang', sumber: 'APBN', tahun: String(new Date().getFullYear()), pem }; D.paket.push(n); pe = n.id; tab = 'paket'; view = 'set'; dirty(); shell(); });
   document.querySelectorAll('.pkd').forEach((c) => (c.onclick = (ev) => { if (ev.target.closest('select')) return; curPk = c.dataset.pk; pktView(); }));
   document.querySelectorAll('select.pgs').forEach((x) => (x.onchange = () => { const p = D.paket.find((y) => y.id === x.dataset.pg); p.progress = x.value; dirty(); pktList(); }));
 }

@@ -101,7 +101,7 @@ def main():
         ck('tanpa error JS (bagian 9)', not errs, errs[:2]); pg.close()
         # 10. HPS Produk · Jumlah · Satuan: kotak isian, dropdown satuan lengkap, sinkron dua arah dengan Monitoring
         pg, errs = fresh(); pg.evaluate(S.ONE, 'lap')
-        pg.evaluate("()=>{document.querySelector('[data-pk2=baru]').click()}"); pg.wait_for_timeout(400)
+        pg.evaluate("()=>{document.querySelector('[data-pk2=baru]').click()}"); pg.click('.pmdlg [data-pp=\"Tender\"]'); pg.wait_for_timeout(400)
         ck('editor paket baru menampilkan kotak HPS Produk/Jumlah/Satuan', pg.evaluate("()=>!!document.querySelector('#fm .hpsb [data-hp=hpsProduk]') && !!document.querySelector('#fm .hpsb [data-hp=qty]') && !!document.querySelector('#fm .hpsb [data-hp=sat]')"))
         opts = pg.evaluate("()=>[...document.querySelectorAll('#fm .hpsb [data-hp=sat] option')].map(o=>o.textContent)")
         ck('dropdown satuan lengkap (>=60) termasuk contoh dari e-katalog', len(opts) >= 60 and all(x in opts for x in ['Artikel', 'Buah Jembatan', 'Tunggul Pohon', 'Vial', 'Voyage', 'Watt', 'Zak', 'Kg', 'Liter']), len(opts))
@@ -126,7 +126,7 @@ def main():
         ck('tanpa error JS (bagian 10)', not errs, errs[:2]); pg.close()
         # dialog "Tambahkan ke Monitoring" membawa HPS/jumlah/satuan ke baris baru
         pg, errs = fresh(); pg.evaluate(S.ONE, 'lap')
-        pg.evaluate("()=>{document.querySelector('[data-pk2=baru]').click()}"); pg.wait_for_timeout(300)
+        pg.evaluate("()=>{document.querySelector('[data-pk2=baru]').click()}"); pg.click('.pmdlg [data-pp=\"Tender\"]'); pg.wait_for_timeout(300)
         pg.evaluate("()=>{const i=document.querySelector('#fm [data-pf=nama]'); i.value='Benih Padi Kabupaten Gorontalo'; i.dispatchEvent(new Event('input',{bubbles:true})); i.dispatchEvent(new Event('change',{bubbles:true}));}")
         pg.wait_for_selector('#mkd', timeout=4000)
         ck('dialog Monitoring memuat kotak HPS Produk', pg.evaluate("()=>!!document.querySelector('#mkd .hpsb')"))

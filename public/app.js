@@ -734,7 +734,7 @@ function pPaket(el) {
   el.innerHTML = `<div class=card><h3>Paket</h3><p><button class="btn p" id=np>Paket baru</button></p>${D.paket.map((x) => `<div class=row><b style="flex:1">${esc(x.nama || '(tanpa nama)')}</b><button class="btn s" data-e=${x.id}>Ubah</button><button class="btn s" data-d=${x.id}>Hapus</button></div>`).join('')}</div>
   ${p ? `<div class=card><h3>Ubah paket</h3><div class=g2>${PF.map((f) => fh(p, f)).join('')}<div><label>Status progress pengadaan (sama dengan Monitoring)</label><select data-k=progress><option value="">Otomatis dari surat</option>${stList().map((x) => `<option ${x === p.progress ? 'selected' : ''}>${esc(x)}</option>`).join('')}</select></div></div></div>` : ''}`;
   if (p) bind(el.lastElementChild, p, dirty);
-  $('#np').onclick = () => { const n = { id: uid(), nama: 'Paket baru', instansi: S().instansi, pejabatST: S().pejabat, metode: 'Itemized', jenis: 'Barang', sumber: 'APBN', tahun: String(new Date().getFullYear()) }; D.paket.push(n); pe = n.id; dirty(); pPaket(el); };
+  $('#np').onclick = () => askPem((pem) => { const n = { id: uid(), nama: 'Paket baru', instansi: S().instansi, pejabatST: S().pejabat, metode: 'Itemized', jenis: 'Barang', sumber: 'APBN', tahun: String(new Date().getFullYear()), pem }; D.paket.push(n); pe = n.id; dirty(); pPaket(el); });
   el.onclick = (e) => { const t = e.target; if (t.dataset.e) { pe = t.dataset.e; pPaket(el); } if (t.dataset.d && confirm('Hapus paket? Surat yang sudah dibuat tidak ikut terhapus.')) { D.paket = D.paket.filter((x) => x.id !== t.dataset.d); dirty(); pPaket(el); } };
 }
 function pTpl(el) {

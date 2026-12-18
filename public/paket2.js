@@ -328,8 +328,8 @@ ${hpsBox(p)}<p class=muted style="font-size:12px;margin:2px 0 8px">HPS produk, j
     else switchPkg(pid);
   }
   function createPkg(nama) {
-    const n = { id: uid(), nama, instansi: S().instansi, pejabatST: S().pejabat, metode: 'Itemized', jenis: 'Barang', sumber: 'APBN', tahun: String(new Date().getFullYear()) };
-    D.paket.push(n); UI.pke = true; dirty(); choosePkg(n.id);
+    askPem((pem) => { const n = { id: uid(), nama, instansi: S().instansi, pejabatST: S().pejabat, metode: 'Itemized', jenis: 'Barang', sumber: 'APBN', tahun: String(new Date().getFullYear()), pem };
+    D.paket.push(n); UI.pke = true; dirty(); choosePkg(n.id); });
   }
   const showList = (inp) => { const l = inp.parentElement.querySelector('.pkl'); l.innerHTML = itemsHtml(inp.value, inp.dataset.cur); l.hidden = false; };
   const isQ = (t) => t && t.classList && t.classList.contains('pkq');
