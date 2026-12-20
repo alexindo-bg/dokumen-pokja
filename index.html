@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ZodiakTalk Editor</title>
+<link href="https://fonts.googleapis.com/css2?family=League+Spartan:wght@700;800&family=Outfit:wght@600;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body data-view="loading">
+<p id="boot" role="status">Memuat…</p>
+<section id="home">
+  <header>
+    <strong>ZODIAKTALK ✦ Dashboard</strong>
+    <nav class="nav"><a href="#/" aria-current="true">Proyek</a><a href="#/monitor">Monitoring</a></nav>
+    <div class="actions"><a class="btn adminlink" href="/admin.html" hidden>Admin</a><span class="who"></span><button class="logout" type="button">Keluar</button><button id="backup">Cadangkan semua</button><label class="btn">Pulihkan cadangan<input id="restore" type="file" accept=".json" hidden></label></div>
+  </header>
+  <div class="dash" id="paneHome">
+    <div class="hero">
+      <div><h1>Proyek kamu</h1><p>Buat konten baru atau lanjutkan proyek yang sudah berjalan.</p></div>
+      <div class="actions"><button id="new" class="primary">+ Buat proyek baru</button><button type="button" class="ideasBtn">Ide judul AI</button><button id="resume" hidden></button></div>
+    </div>
+    <div id="drop" class="drop">
+      <div><b>Upload template Excel/CSV</b><p>Bisa banyak file sekaligus. Tiap file (atau tiap lembar di dalam satu file Excel) otomatis menjadi satu proyek, tanpa klik "Buat proyek".</p>
+      <p class="links"><a href="template-zodiak.xlsx" download>Template Instagram</a> · <a href="template-tiktok.xlsx" download>Template TikTok</a></p></div>
+      <label class="btn primary">Pilih file<input id="bulk" type="file" accept=".xlsx,.csv" multiple hidden></label>
+    </div>
+    <div id="importResult" class="result" hidden></div>
+    <input id="search" type="search" placeholder="Cari nama atau judul proyek" aria-label="Cari proyek">
+    <div id="list"></div>
+    <p id="empty" hidden></p>
+    <p class="note">Proyek tersimpan di browser dan perangkat ini saja. Cadangkan secara berkala.</p>
+  </div>
+  <div class="dash" id="paneMon">
+    <div class="hero"><div><h1>Monitoring upload</h1><p>Pantau status upload Instagram, TikTok, dan Threads untuk semua proyek.</p></div>
+      <div class="actions"><button type="button" class="ideasBtn">Ide judul AI</button><button id="mCsv" type="button">Unduh laporan (CSV)</button></div></div>
+    <div id="monitor" class="monitor" aria-label="Ringkasan upload"></div>
+    <div class="mbar"><input id="mSearch" type="search" placeholder="Cari proyek" aria-label="Cari proyek">
+      <select id="mFilter" aria-label="Filter"><option value="all">Semua proyek</option><option value="instagram:belum">Belum diupload di Instagram</option><option value="tiktok:belum">Belum diupload di TikTok</option><option value="threads:belum">Belum diupload di Threads</option><option value="instagram:sudah">Sudah diupload di Instagram</option><option value="tiktok:sudah">Sudah diupload di TikTok</option><option value="threads:sudah">Sudah diupload di Threads</option></select></div>
+    <div class="tablewrap"><table class="mtable"><thead><tr><th>Proyek</th><th>Format</th><th>Instagram</th><th>TikTok</th><th>Threads</th><th>Diubah</th></tr></thead><tbody id="mRows"></tbody></table></div>
+    <p id="mEmpty" hidden></p>
+  </div>
+</section>
+
+<dialog id="newDialog">
+  <form id="newForm">
+    <h2>Proyek baru</h2>
+    <label>Nama proyek<input id="newName" required maxlength="80" placeholder="Contoh: Minggu 1 Desember"></label>
+    <label>Judul sampul (opsional, Enter = baris baru)<textarea id="newTitle" rows="3" placeholder="KENDALA ZODIAK&#10;DALAM&#10;PERCINTAAN"></textarea></label>
+    <fieldset><legend>Format</legend>
+      <label class="opt"><input type="radio" name="newFormat" value="tiktok" checked>TikTok 1080×1080 (1 kalimat per zodiak)</label>
+      <label class="opt"><input type="radio" name="newFormat" value="instagram">Instagram 1080×1350 (paragraf)</label>
+    </fieldset>
+    <label class="opt"><input id="newWm" type="checkbox" checked>Pakai watermark bawah (ZODIAKTALK dan Connect with Unveils!)</label>
+    <label>Mulai dari<select id="newStart"><option value="blank">Teks zodiak kosong (isi dengan AI atau Excel)</option><option value="sample">Contoh teks sesuai format</option></select></label>
+    <div class="row"><button class="primary">Buat proyek</button><button type="button" data-close>Batal</button></div>
+  </form>
+</dialog>
+<dialog id="ttDialog" class="wide">
+  <h2>Ide judul pembahasan zodiak</h2>
+  <p class="note">AI membuat judul baru dan otomatis menghindari topik yang sudah ada di daftar proyek (yang juga terlihat di Monitoring).</p>
+  <p class="note" id="ttUsed"></p>
+  <label>Arahan tema (opsional)<input id="ttDir" maxlength="150" placeholder="Contoh: soal gebetan, mantan, atau kebiasaan chat"></label>
+  <label>Jumlah judul<select id="ttCount"><option>5</option><option>8</option><option>10</option></select></label>
+  <div class="row"><button id="ttGo" type="button" class="primary">Buat ide judul</button><button type="button" data-close>Tutup</button></div>
+  <p class="note" id="ttMsg" role="status"></p>
+  <div id="ttList"></div>
+</dialog>
+<dialog id="dlDialog" class="narrow">
+  <h2>Unduh proyek</h2><p class="note" id="dlName"></p>
+  <div class="vstack">
+    <button type="button" data-dl="instagram" class="primary">Instagram<small>ZIP, 14 PNG 1080×1350</small></button>
+    <button type="button" data-dl="tiktok">TikTok<small>ZIP, 14 PNG 1080×1080</small></button>
+    <button type="button" data-dl="both">Instagram + TikTok<small>Satu ZIP berisi folder instagram dan tiktok</small></button>
+  </div>
+  <label class="opt"><input id="dlCaps" type="checkbox" checked>Sertakan caption (.txt) jika sudah dibuat</label>
+  <p class="note" id="dlMsg" role="status"></p>
+  <button type="button" data-close>Tutup</button>
+</dialog>
+<dialog id="capDialog" class="wide">
+  <h2 id="capTitle">Caption</h2>
+  <div id="capTabs" class="seg" role="group" aria-label="Platform"><button type="button" data-cap="instagram" aria-pressed="true">Instagram</button><button type="button" data-cap="tiktok" aria-pressed="false">TikTok</button></div>
+  <div id="capModeRow"><label class="opt"><input type="radio" name="capMode" value="global">Satu caption untuk seluruh karusel</label><label class="opt"><input type="radio" name="capMode" value="sign">Caption per zodiak</label></div>
+  <div class="row"><button id="capAI" type="button">Buat dengan AI</button><button id="capCopyAll" type="button" class="primary">Salin semua</button><button type="button" data-close>Tutup</button></div>
+  <p class="note" id="capMsg" role="status"></p>
+  <div id="capBody"></div>
+</dialog>
+<dialog id="thDialog" class="wide">
+  <h2 id="thTitle">Ringkasan Threads</h2>
+  <p class="note">Utas dibuat per zodiak: satu zodiak satu post dengan teks utuh. Threads membatasi 500 karakter per post, jadi zodiak yang lebih panjang otomatis dipecah dan ditandai <b>Next ↓</b>.</p>
+  <label class="opt"><input id="thTitleOn" type="checkbox" checked>Sertakan post judul di awal utas</label>
+  <label>Teks penutup (opsional, jadi post terakhir)<input id="thTail" maxlength="200"></label>
+  <div class="row"><button id="thAI" type="button">Ringkas dengan AI (opsional)</button><button id="thReset" type="button" hidden>Pakai ringkasan otomatis</button><button id="thCopyAll" type="button" class="primary">Salin semua</button><button type="button" data-close>Tutup</button></div>
+  <p class="note" id="thProg"></p><p class="note" id="thInfo"></p><p class="note" id="thMsg" role="status"></p>
+  <div id="thPosts"></div>
+  <p class="note">Edit di kotak ini tidak disimpan ke proyek. Salin dulu sebelum menutup.</p>
+</dialog>
+<dialog id="upDialog" class="narrow" style="width:min(460px,calc(100vw - 32px))">
+  <form id="upForm">
+    <h2>Status upload</h2>
+    <p class="note" id="upName"></p>
+    <p class="note">Centang platform yang sudah diupload untuk proyek ini.</p>
+    <div id="upPlats"></div>
+    <div class="row"><button class="primary">Simpan</button><button type="button" data-close>Batal</button></div>
+  </form>
+</dialog>
+
+<section id="editor">
+<header>
+  <div class="actions"><a class="btn" href="#/">← Dashboard</a><input id="projName" aria-label="Nama proyek" maxlength="80"></div>
+  <div class="actions">
+    <button id="upBtn"></button>
+    <button id="capBtn">Caption</button>
+    <button id="dlOne">Unduh halaman ini</button>
+    <button id="dlAll" class="primary">Unduh format ini (ZIP)</button><button id="dlBoth">Unduh IG + TikTok (ZIP)</button><span class="who"></span><button class="logout" type="button">Keluar</button>
+  </div>
+</header>
+<main>
+  <nav id="thumbs" aria-label="Daftar halaman"></nav>
+  <section id="stage">
+    <div id="wrap"><canvas id="cv" width="1080" height="1350"></canvas></div>
+    <p class="hint">Klik teks pada gambar untuk mengubahnya langsung. Tekan Esc atau klik di luar untuk selesai.</p>
+  </section>
+  <aside>
+    <div class="box">
+      <h2 id="pageName"></h2>
+      <div id="fields"></div>
+    </div>
+    <div class="box">
+      <h2>Desain</h2>
+      <div id="fmtBtns" class="seg" role="group" aria-label="Format">
+        <button type="button" data-fmt="instagram" aria-pressed="false">Instagram</button>
+        <button type="button" data-fmt="tiktok" aria-pressed="false">TikTok</button>
+        <button type="button" data-fmt="threads">Threads</button>
+      </div>
+      <label>Posisi teks isi<select id="bodyAlign"><option value="middle">Tengah (otomatis, tanpa jarak kosong)</option><option value="top">Atas</option></select></label>
+      <label>Geser teks isi ke bawah/atas: <b id="bodyDyV">0</b> px<input id="bodyDy" type="range" min="-300" max="300" step="2" value="0"></label>
+      <label>Geser judul sampul ke bawah/atas: <b id="titleDyV">0</b> px<input id="titleDy" type="range" min="-300" max="300" step="2" value="0"></label>
+      <button id="posReset" type="button">Kembalikan posisi otomatis</button>
+      <label class="opt"><input id="wm" type="checkbox" checked>Pakai watermark bawah (ZODIAKTALK dan Connect with Unveils!)</label>
+    </div>
+    <div class="box">
+      <h2>Isi otomatis dengan AI</h2>
+      <label>Format konten<select id="aiFormat"><option value="both">Instagram + TikTok sekaligus</option><option value="tiktok">TikTok: 1 kalimat menohok</option><option value="instagram">Instagram: paragraf panjang</option></select></label>
+      <label>Tema / judul<input id="aiTopic" placeholder="Kosongkan = pakai judul proyek"></label>
+      <p class="note" id="aiRules">Aturan TikTok: 1 kalimat 12-18 kata, santai dan blak-blakan, tanpa "lo/lu/kamu", tanpa kata puitis atau perumpamaan. Kalimat yang melanggar otomatis ditulis ulang.</p>
+      <div id="aiIg" hidden>
+        <label>Gaya bahasa<textarea id="aiTone" rows="6">Gaya penulisan harus seperti obrolan santai di Threads: ringan, ngena, dan pakai bahasa sehari-hari yang gampang dipahami. Hindari kata-kata puitis, abstrak, atau kiasan seperti "hangat", "petualang", "imajinasi", "stabil", "benteng", "tulus", "seru", "kecepatan", "aman", "unik", "monoton", "dunia", "mimpi", "topik" atau "out of the box". Jangan pakai kata "lo" atau "kamu". Juga jangan bahas soal kirim meme, video lucu, ajak makan, atau langsung bertindak nyata, pergi ke gym (kegiatan gym dan kegiatan gym push up pull up), pergi ke pantai dan kata absurd lainnya. Gunakan penjelasan yang mudah dipahami dan nyambung, jangan gunakan ibarat.
+
+**Specific Requirements**: Tulis satu paragraf untuk setiap zodiak dengan nada ngena, nggak maksa, dan terasa seperti opini orang biasa yang ngobrol santai. Boleh gunakan bahasa informal. Mulai dari zodiak Aries. Jangan pakai format daftar atau bullet, tulisan harus mengalir seperti postingan Threads biasa atau untuk media sosial.
+
+**Output Format**: Satu paragraf deskripsi maksimal 350 kata, ngena, dan cocok dibaca cepat tapi related ketika dibaca.
+
+**Important Notes**: Pastikan tidak menggunakan kata-kata yang dilarang, tidak menggunakan "lo" atau "kamu", dan tidak membahas topik yang dilarang.</textarea></label>
+        <label>Panjang teks (kata)<input id="aiWords" type="number" min="30" max="300" value="110"></label>
+      </div>
+      <div class="row"><button id="aiAll" class="primary">Buat 12 zodiak</button><button id="aiOne">Zodiak ini saja</button></div>
+    </div>
+    <div class="box">
+      <h2>Upload dari Excel</h2>
+      <label class="file">Pilih file .xlsx atau .csv<input id="xl" type="file" accept=".xlsx,.csv"></label>
+      <a href="template-zodiak.xlsx" download>Template Instagram</a> · <a href="template-tiktok.xlsx" download>Template TikTok</a>
+    </div>
+    <div class="box">
+      <h2>Cadangan proyek ini</h2>
+      <p class="note">Perubahan tersimpan otomatis.</p>
+      <div class="row"><button id="save">Unduh cadangan</button><label class="btn">Muat cadangan<input id="open" type="file" accept=".json" hidden></label></div>
+      <div class="row"><button id="undo" disabled>Batalkan isi massal</button><button id="reset">Kembalikan awal</button></div>
+    </div>
+    <p id="status" role="status"></p>
+  </aside>
+</main>
+</section>
+<script src="vendor/jszip.min.js"></script>
+<script src="data.js"></script>
+<script src="import.js"></script>
+<script src="threads.js"></script>
+<script src="store.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

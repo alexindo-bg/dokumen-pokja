@@ -1,15 +1,7 @@
 {
-  "name": "dokumen-pokja",
-  "version": "1.0.0",
-  "private": true,
   "type": "module",
-  "engines": {
-    "node": ">=20"
-  },
+  "private": true,
   "dependencies": {
-    "@libsql/client": "^0.14.0"
-  },
-  "scripts": {
-    "test": "python3 tests/snapshot.py && python3 tests/behavior.py"
+    "@vercel/functions": "^3.0.0"
   }
 }
